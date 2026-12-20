@@ -2,229 +2,1712 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Тест идентификации — Telegram Mini App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Петля 31 декабря — Протокол v4.1</title>
 
-  <!-- Подключаем шрифт Inter -->
+  <!-- Шрифты (с надёжным откатом на системные) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS для чистого адаптивного интерфейса -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-          },
-        },
-      },
-    };
-  </script>
+  <!-- Официальный Telegram Web App SDK (неблокирующая загрузка) -->
+  <script src="https://telegram.org/js/telegram-web-app.js" async></script>
 
-  <!-- Официальный Telegram Web App SDK -->
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-</head>
-<body class="min-h-screen bg-slate-950 text-slate-100 font-sans antialiased flex flex-col items-center justify-center p-4 transition-colors duration-300">
-
-  <!-- Основной контейнер приложения (адаптивен для смартфонов и десктопа) -->
-  <main class="w-full max-w-md flex flex-col gap-4">
-
-    <!-- Главная карточка приветствия -->
-    <section id="greetingCard" class="w-full bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl text-center transition-all duration-300">
-      <!-- Статус-бейдж -->
-      <div class="flex justify-center mb-5">
-        <span id="statusBadge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wide bg-slate-800 text-slate-300 border border-slate-700">
-          Проверка профиля...
-        </span>
-      </div>
-
-      <!-- Эмодзи-аватар -->
-      <div id="avatarEmoji" class="text-5xl mb-4 select-none">⏳</div>
-
-      <!-- Заголовок приветствия -->
-      <h1 id="greetingTitle" class="text-2xl sm:text-3xl font-bold text-white tracking-tight mb-3">
-        Загрузка...
-      </h1>
-
-      <!-- Индивидуальный текст -->
-      <p id="greetingText" class="text-sm sm:text-base text-slate-300 leading-relaxed mb-6">
-        Определяем твой Telegram ID...
-      </p>
-
-      <!-- Техническая плашка для проверки корректности срабатывания -->
-      <div id="techBox" class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5 text-left text-xs text-slate-400 space-y-1.5">
-        <div class="flex justify-between items-center gap-2">
-          <span>Среда запуска:</span>
-          <span id="techEnv" class="font-mono text-slate-200">—</span>
-        </div>
-        <div class="flex justify-between items-center gap-2">
-          <span>Определённый ID:</span>
-          <span id="techId" class="font-mono text-slate-200">—</span>
-        </div>
-        <div class="flex justify-between items-center gap-2">
-          <span>Имя / Username:</span>
-          <span id="techUser" class="font-mono text-slate-200 truncate max-w-[180px]">—</span>
-        </div>
-      </div>
-
-      <!-- Кнопка копирования ID (удобно, если нужно сверить ID у друга или незнакомца) -->
-      <button
-        id="copyIdBtn"
-        type="button"
-        class="mt-4 w-full py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-200 text-sm font-medium transition cursor-pointer hidden"
-      >
-        📋 Скопировать мой ID
-      </button>
-    </section>
-
-    <!-- Скрытая панель тестирования (видна ТОЛЬКО админу 197939543 или в браузерном превью вне Telegram) -->
-    <section id="adminPanel" class="w-full bg-slate-900/75 border border-sky-500/30 rounded-3xl p-4 hidden">
-      <div class="flex items-center justify-between mb-3">
-        <span class="text-xs font-semibold uppercase tracking-wider text-sky-400">
-          🛠️ Режим проверки (только для тебя)
-        </span>
-        <span id="adminHint" class="text-[11px] text-slate-400"></span>
-      </div>
-
-      <p class="text-xs text-slate-400 mb-3">
-        Переключай профили ниже, чтобы посмотреть, что увидит каждый человек при входе:
-      </p>
-
-      <div id="switcherGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        <!-- Кнопки генерируются автоматически из списка USERS -->
-      </div>
-    </section>
-
-    <!-- Универсальная кнопка сброса в самом низу (видна для всех профилей) -->
-    <div class="w-full pt-1">
-      <button
-        id="resetAllBtn"
-        type="button"
-        class="w-full py-3 px-4 rounded-2xl bg-slate-900/70 hover:bg-rose-950/50 active:scale-[0.98] border border-slate-800 hover:border-rose-500/40 text-slate-400 hover:text-rose-200 text-xs sm:text-sm font-medium transition cursor-pointer flex items-center justify-center gap-2"
-      >
-        🔄 Сбросить данные и обновить
-      </button>
-    </div>
-
-  </main>
-
-  <!-- Всплывающее уведомление (замена alert) -->
-  <div
-    id="toast"
-    class="fixed top-4 left-1/2 -translate-x-1/2 -translate-y-20 opacity-0 pointer-events-none bg-slate-800 border border-slate-700 text-slate-100 text-xs sm:text-sm font-medium px-4 py-2.5 rounded-2xl shadow-xl transition-all duration-300 z-50"
-  ></div>
-
-  <script>
+  <style>
     /* =========================================================================
-       1. КОНФИГУРАЦИЯ ПОЛЬЗОВАТЕЛЕЙ (ID -> ПЕРСОНАЛЬНОЕ ПРИВЕТСТВИЕ)
+       ДИЗАЙН-ТОКЕНЫ И БАЗОВАЯ ТЕМА
     ========================================================================= */
-    const ADMIN_ID = "197939543";
-
-    const USERS = {
-      "197939543": {
-        role: "admin",
-        shortName: "Админ (ты)",
-        emoji: "🛠️",
-        badge: "ADMIN // ДОСТУП ПОДТВЕРЖДЁН",
-        title: "Привет, создатель!",
-        text: "Твой Telegram ID (197939543) успешно распознан. Ниже доступна панель переключения, чтобы проверить экран каждого друга и заглушку для незнакомцев.",
-        accentBg: "bg-sky-500/15 text-sky-300 border-sky-500/40",
-        cardRing: "border-sky-500/40"
-      },
-      "362048535": {
-        role: "friend",
-        shortName: "Дима",
-        emoji: "👋",
-        badge: "ПРОФИЛЬ ОПОЗНАН // ДИМА",
-        title: "Привет, Дима!",
-        text: "Проверка связи прошла успешно. Микрозайм оформлен.",
-        accentBg: "bg-cyan-500/15 text-cyan-300 border-cyan-500/40",
-        cardRing: "border-cyan-500/35"
-      },
-      "1143550921": {
-        role: "friend",
-        shortName: "Лёша",
-        emoji: "🫡",
-        badge: "ПРОФИЛЬ ОПОЗНАН // ЛЁША",
-        title: "Привет, Лёша!",
-        text: "Связь установлена, твой Telegram ID распознан! Кредит уже оформляется",
-        accentBg: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
-        cardRing: "border-emerald-500/35"
-      },
-      "1920603544": {
-        role: "friend",
-        shortName: "Вадим",
-        emoji: "🏎️",
-        badge: "ПРОФИЛЬ ОПОЗНАН // ВАДИМ",
-        title: "Привет, Вадим!",
-        text: "Всё сработало. С вас 5000 (будет покрыто майнером)",
-        accentBg: "bg-violet-500/15 text-violet-300 border-violet-500/40",
-        cardRing: "border-violet-500/35"
-      },
-      "928098779": {
-        role: "friend",
-        username: "list_lada",
-        shortName: "Лада",
-        emoji: "✨",
-        badge: "ПРОФИЛЬ ОПОЗНАН // ЛАДА",
-        title: "Привет, Лада!",
-        text: "Ура, всё работает. Не спрашивай, что это и зачем",
-        accentBg: "bg-rose-500/15 text-rose-300 border-rose-500/40",
-        cardRing: "border-rose-500/35"
-      },
-      "858320709": {
-        role: "friend",
-        shortName: "Лера",
-        emoji: "🌟",
-        badge: "ПРОФИЛЬ ОПОЗНАН // ЛЕРА",
-        title: "Привет, Лера!",
-        text: "Проверка прошла отлично.",
-        accentBg: "bg-amber-500/15 text-amber-300 border-amber-500/40",
-        cardRing: "border-amber-500/35"
-      }
-    };
-
-    const STRANGER_PROFILE = {
-      role: "stranger",
-      shortName: "Незнакомец",
-      emoji: "🔒",
-      badge: "ДОСТУП ОГРАНИЧЕН",
-      title: "Привет, незнакомец!",
-      text: "Твой профиль не найден в списке приглашённых. Если ты получил эту ссылку от друга, просто скопируй свой ID кнопкой ниже и отправь ему — возможно, закралась опечатка в цифрах.",
-      accentBg: "bg-slate-800 text-slate-300 border-slate-700",
-      cardRing: "border-slate-800"
-    };
-
-    /* =========================================================================
-       2. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
-    ========================================================================= */
-    let toastTimeout = null;
-    let detectedUser = {
-      inTelegram: false,
-      id: "",
-      username: "",
-      firstName: ""
-    };
-
-    /** Показывает короткое всплывающее уведомление */
-    function showToast(message) {
-      const toast = document.getElementById("toast");
-      if (!toast) return;
-      toast.textContent = message;
-      toast.classList.remove("-translate-y-20", "opacity-0");
-      toast.classList.add("translate-y-0", "opacity-100");
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        toast.classList.add("-translate-y-20", "opacity-0");
-        toast.classList.remove("translate-y-0", "opacity-100");
-      }, 2200);
+    :root {
+      --bg: #070b14;
+      --bg-card: rgba(15, 23, 42, 0.84);
+      --bg-card-solid: #0f172a;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --accent-glow: rgba(56, 189, 248, 0.35);
+      --gold: #fbbf24;
+      --gold-soft: rgba(251, 191, 36, 0.16);
+      --danger: #fb7185;
+      --success: #34d399;
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --radius: 22px;
     }
 
-    /** Безопасное копирование текста в буфер (совместимо с iframe и WebView) */
-    function copyTextFallback(text) {
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background:
+        radial-gradient(circle at 18% 12%, var(--accent-soft), transparent 44%),
+        radial-gradient(circle at 82% 85%, rgba(251, 191, 36, 0.08), transparent 46%),
+        #070b14;
+      transition: background 0.4s ease;
+    }
+
+    /* Тонкий CRT-сканлайн слой */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.015) 0px,
+        rgba(255, 255, 255, 0.015) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+
+    /* Фоновый Canvas (снег + салют) */
+    #bgCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Матричный дождь (пасхалка) */
+    #matrixCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 60;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    #matrixCanvas.active {
+      opacity: 0.85;
+    }
+
+    /* =========================================================================
+       ПАНЕЛЬ РАЗРАБОТЧИКА (ТОЛЬКО ДЛЯ ADMIN_ID ИЛИ ПРЕВЬЮ В БРАУЗЕРЕ)
+    ========================================================================= */
+    #devBarWrap {
+      position: sticky;
+      top: 0;
+      z-index: 45;
+      width: 100%;
+      background: rgba(9, 13, 24, 0.94);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.3);
+      backdrop-filter: blur(12px);
+      display: none;
+    }
+    #devBarWrap.visible {
+      display: block;
+    }
+    .dev-bar-inner {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 8px 12px;
+    }
+    .dev-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .dev-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: #38bdf8;
+      letter-spacing: 0.04em;
+    }
+    .dev-body {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .dev-body.collapsed {
+      display: none;
+    }
+    .dev-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .dev-btn {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 5px 8px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.85);
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .dev-btn:hover {
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .dev-btn.active {
+      background: var(--accent);
+      color: #04101d;
+      border-color: var(--accent);
+      font-weight: 800;
+    }
+    .dev-btn.gold {
+      border-color: rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+    }
+    .dev-btn.danger {
+      border-color: rgba(251, 113, 133, 0.4);
+      color: #fda4af;
+    }
+
+    /* =========================================================================
+       ОСНОВНОЙ МАКЕТ ПРИЛОЖЕНИЯ
+    ========================================================================= */
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 460px;
+      min-height: 100vh;
+      padding: 14px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Верхняя шапка */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      backdrop-filter: blur(12px);
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .clock-pill {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: rgba(2, 6, 23, 0.8);
+      border: 1px solid var(--accent-glow);
+      color: var(--accent);
+      cursor: pointer;
+      user-select: none;
+      letter-spacing: 0.04em;
+      transition: transform 0.12s ease, color 0.3s ease, border-color 0.3s ease;
+    }
+    .clock-pill:active {
+      transform: scale(0.94);
+    }
+    .clock-pill.midnight {
+      color: var(--gold);
+      border-color: rgba(251, 191, 36, 0.65);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.28);
+    }
+    .agent-chip {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .icon-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .icon-pill:hover {
+      border-color: var(--accent);
+    }
+    .icon-pill.golden {
+      border-color: rgba(251, 191, 36, 0.6);
+      background: var(--gold-soft);
+      color: #fde68a;
+    }
+
+    /* Прогресс-бар этапов */
+    .progress-track {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      padding: 0 2px;
+    }
+    .progress-seg {
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+    .progress-seg.done {
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+    .progress-seg.current {
+      background: linear-gradient(90deg, var(--accent), #ffffff);
+    }
+
+    /* Основной контейнер этапа */
+    #stageRoot {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Карточки и типографика */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 18px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+      animation: fadeUp 0.32s ease;
+    }
+    .card.golden-card {
+      border-color: rgba(251, 191, 36, 0.6);
+      background: linear-gradient(160deg, rgba(30, 27, 15, 0.92), rgba(15, 23, 42, 0.92));
+      box-shadow: 0 0 28px rgba(251, 191, 36, 0.18);
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-glow);
+      margin-bottom: 12px;
+    }
+    .badge.gold {
+      background: var(--gold-soft);
+      color: #fde68a;
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+    .badge.danger {
+      background: rgba(251, 113, 133, 0.15);
+      color: #fda4af;
+      border-color: rgba(251, 113, 133, 0.4);
+    }
+
+    .stage-title {
+      margin: 0 0 8px;
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.22;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+    }
+    .stage-desc {
+      margin: 0 0 16px;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #cbd5e1;
+    }
+
+    /* Кнопки */
+    .btn {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 15px;
+      border: none;
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, opacity 0.18s ease, box-shadow 0.2s ease, background 0.2s ease;
+      text-decoration: none;
+    }
+    .btn:active {
+      transform: scale(0.97);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #03111f;
+      box-shadow: 0 8px 24px var(--accent-glow);
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      color: #1c1002;
+      box-shadow: 0 8px 24px rgba(251, 191, 36, 0.35);
+    }
+    .btn-ghost {
+      background: rgba(30, 41, 59, 0.85);
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover {
+      border-color: var(--accent);
+    }
+    .btn-sm {
+      padding: 10px 12px;
+      font-size: 13px;
+      border-radius: 12px;
+    }
+
+    /* Глитч-часы интро */
+    .big-clock {
+      font-family: var(--font-mono);
+      font-size: 46px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-align: center;
+      color: #ffffff;
+      text-shadow: 0 0 24px var(--accent-glow);
+      margin: 10px 0 8px;
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+    }
+    .big-clock.glitch {
+      animation: clockGlitch 2.6s infinite;
+    }
+    @keyframes clockGlitch {
+      0%, 92%, 100% { transform: translate(0); text-shadow: 0 0 22px var(--accent-glow); }
+      94% { transform: translate(-2px, 1px); text-shadow: 2px 0 #fb7185, -2px 0 var(--accent); }
+      96% { transform: translate(2px, -1px); text-shadow: -2px 0 #fbbf24, 2px 0 var(--accent); }
+      98% { transform: translate(0); }
+    }
+
+    /* =========================================================================
+       ЭТАП 1 — ШРЕДЕР
+    ========================================================================= */
+    .shred-arena {
+      position: relative;
+      min-height: 175px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 8px 0 12px;
+      touch-action: pan-y;
+    }
+    .shred-card {
+      width: 100%;
+      min-height: 158px;
+      padding: 18px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.96));
+      border: 1.5px solid var(--accent-glow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      cursor: grab;
+      user-select: none;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4);
+      transition: transform 0.22s ease, opacity 0.22s ease, border-color 0.2s ease;
+    }
+    .shred-card.dragging {
+      transition: none;
+      cursor: grabbing;
+    }
+    .shred-card.stubborn-warn {
+      border-color: rgba(251, 113, 133, 0.75);
+      box-shadow: 0 0 24px rgba(251, 113, 133, 0.22);
+    }
+    .shred-card.fly-left {
+      transform: translateX(-135%) rotate(-18deg);
+      opacity: 0;
+    }
+    .shred-card.fly-right {
+      transform: translateX(135%) rotate(18deg);
+      opacity: 0;
+    }
+    .shake {
+      animation: shakeAnim 0.36s ease;
+    }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px) rotate(-2deg); }
+      40% { transform: translateX(10px) rotate(2deg); }
+      60% { transform: translateX(-7px) rotate(-1deg); }
+      80% { transform: translateX(7px) rotate(1deg); }
+    }
+    .shred-note {
+      min-height: 38px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #fda4af;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    /* =========================================================================
+       ЭТАП 2 — УФ-СКАНЕР
+    ========================================================================= */
+    .uv-pad {
+      position: relative;
+      border-radius: 18px;
+      background: #04070f;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      padding: 18px 16px 56px;
+      min-height: 235px;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+      cursor: crosshair;
+      margin-bottom: 14px;
+    }
+    .uv-base {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.65;
+      color: rgba(148, 163, 184, 0.72);
+      white-space: pre-wrap;
+      position: relative;
+      z-index: 1;
+    }
+    .uv-hidden-layer {
+      position: absolute;
+      inset: 0;
+      padding: 18px 16px;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(
+        circle 74px at var(--ux, -200px) var(--uy, -200px),
+        rgba(139, 92, 246, 0.28),
+        rgba(56, 189, 248, 0.1) 52%,
+        transparent 75%
+      );
+      -webkit-mask-image: radial-gradient(circle 78px at var(--ux, -200px) var(--uy, -200px), #000 50%, transparent 100%);
+      mask-image: radial-gradient(circle 78px at var(--ux, -200px) var(--uy, -200px), #000 50%, transparent 100%);
+    }
+    .uv-clue-box {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 58px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px dashed rgba(167, 139, 250, 0.85);
+      background: rgba(88, 28, 135, 0.35);
+      color: #e9d5ff;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 800;
+      text-align: center;
+      text-shadow: 0 0 12px rgba(192, 132, 252, 0.9);
+    }
+    .uv-secret-corner {
+      position: absolute;
+      right: 12px;
+      bottom: 10px;
+      max-width: 78%;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: #fde68a;
+      text-align: right;
+      text-shadow: 0 0 10px rgba(251, 191, 36, 0.9);
+    }
+
+    /* =========================================================================
+       ЭТАП 3 — ОСЦИЛЛОГРАФ И КАЛИБРОВКА
+    ========================================================================= */
+    .osc-wrap {
+      width: 100%;
+      height: 146px;
+      border-radius: 16px;
+      background: #030712;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+      margin-bottom: 14px;
+      position: relative;
+    }
+    #oscCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .slider-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .slider-val.ok {
+      color: var(--success);
+      font-weight: 800;
+    }
+    .range-wrap {
+      position: relative;
+      height: 28px;
+      display: flex;
+      align-items: center;
+    }
+    .target-zone {
+      position: absolute;
+      height: 10px;
+      border-radius: 99px;
+      background: rgba(52, 211, 153, 0.34);
+      border: 1px solid rgba(52, 211, 153, 0.7);
+      pointer-events: none;
+    }
+    input[type="range"].cyber-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.22);
+      outline: none;
+      position: relative;
+      z-index: 2;
+    }
+    input[type="range"].cyber-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 12px var(--accent-glow);
+      cursor: pointer;
+    }
+    input[type="range"].cyber-range::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 12px var(--accent-glow);
+      cursor: pointer;
+    }
+
+    /* =========================================================================
+       ЭТАП 4 — РАДИОПЕРЕХВАТ
+    ========================================================================= */
+    .radio-display {
+      background: #030712;
+      border: 1px solid var(--accent-glow);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .radio-freq-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .radio-freq-num {
+      font-family: var(--font-mono);
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 0.02em;
+    }
+    .radio-signal-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--muted);
+    }
+    .radio-signal-pill.locked {
+      background: rgba(52, 211, 153, 0.2);
+      color: #6ee7b7;
+    }
+    .radio-signal-pill.ghost {
+      background: var(--gold-soft);
+      color: #fde68a;
+    }
+    #radioCanvas {
+      width: 100%;
+      height: 56px;
+      display: block;
+      margin-bottom: 8px;
+    }
+    .radio-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+    .step-btn {
+      width: 44px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.9);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .radio-log {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .radio-item {
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+    .radio-item.found {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(16, 185, 129, 0.08);
+    }
+    .radio-item.ghost-found {
+      border-color: rgba(251, 191, 36, 0.55);
+      background: rgba(251, 191, 36, 0.1);
+      color: #fef3c7;
+    }
+
+    /* =========================================================================
+       ЭТАП 5 — ХРОНО-ТЕРМИНАЛ
+    ========================================================================= */
+    .term-box {
+      background: #020617;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 16px;
+      padding: 12px;
+      height: 205px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .term-line { color: #cbd5e1; word-break: break-word; }
+    .term-line.sys { color: #38bdf8; }
+    .term-line.gold { color: #fde68a; }
+    .term-line.err { color: #fda4af; }
+    .term-input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .cyber-input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.85);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      outline: none;
+    }
+    .cyber-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    /* =========================================================================
+       ЭТАП 6 — РЕАКТОР УДЕРЖАНИЯ
+    ========================================================================= */
+    .reactor-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 0 8px;
+      gap: 16px;
+    }
+    .reactor-btn {
+      position: relative;
+      width: 196px;
+      height: 196px;
+      border-radius: 50%;
+      border: none;
+      background: radial-gradient(circle, rgba(30, 41, 59, 0.96), rgba(2, 6, 23, 0.98));
+      color: #ffffff;
+      cursor: pointer;
+      user-select: none;
+      touch-action: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 0 36px var(--accent-glow);
+      transition: transform 0.15s ease;
+    }
+    .reactor-btn.holding {
+      transform: scale(0.95);
+    }
+    .reactor-svg {
+      position: absolute;
+      inset: -6px;
+      width: calc(100% + 12px);
+      height: calc(100% + 12px);
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+    .reactor-label {
+      position: relative;
+      z-index: 2;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.35;
+      color: #ffffff;
+    }
+    .reactor-pct {
+      position: relative;
+      z-index: 2;
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    /* =========================================================================
+       ФИНАЛ, БОНУСЫ И АРХИВ
+    ========================================================================= */
+    .perk-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+    .perk-btn {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      color: #e2e8f0;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .perk-btn.selected {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+      color: #fef3c7;
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.2);
+    }
+    .archive-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .archive-pill {
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.8);
+      color: #cbd5e1;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .archive-pill:hover {
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    /* =========================================================================
+       GATEKEEPER (ЭКРАН ДЛЯ НЕЗНАКОМЦЕВ)
+    ========================================================================= */
+    .radar-box {
+      width: 190px;
+      height: 190px;
+      margin: 6px auto 14px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      background: #020617;
+    }
+    #radarCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* =========================================================================
+       ФУТЕР, ПОМОЩЬ «ПОСЛЕ ШАМПАНСКОГО», ТОСТЫ И МОДАЛКИ
+    ========================================================================= */
+    .app-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 4px 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .ver-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+    .ver-btn:hover { color: var(--accent); }
+
+    /* Плавающая кнопка умной помощи */
+    #champagneBtn {
+      position: fixed;
+      right: 14px;
+      bottom: 16px;
+      z-index: 35;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 191, 36, 0.65);
+      background: rgba(15, 23, 42, 0.95);
+      color: #fde68a;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      animation: pulseGlow 2s infinite;
+    }
+    #champagneBtn.show {
+      display: inline-flex;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.35); }
+      50% { box-shadow: 0 0 0 10px rgba(251, 191, 36, 0); }
+    }
+
+    /* Тост */
+    #toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translate(-50%, -90px);
+      opacity: 0;
+      z-index: 80;
+      max-width: 92vw;
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid var(--accent);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+      transition: transform 0.28s ease, opacity 0.28s ease;
+    }
+    #toast.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+
+    /* Модальные окна */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(2, 6, 23, 0.8);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .modal-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.9);
+      color: #e2e8f0;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    /* Вкладки редактора */
+    .ed-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+    .ed-tab {
+      padding: 6px 9px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.8);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ed-tab.active {
+      background: var(--accent);
+      color: #04101d;
+      border-color: var(--accent);
+    }
+    .ed-group {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .ed-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .ed-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .ed-input, .ed-textarea, .ed-select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b1222;
+      color: #f8fafc;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      outline: none;
+    }
+    .ed-textarea {
+      min-height: 66px;
+      resize: vertical;
+      line-height: 1.4;
+    }
+    .ed-input:focus, .ed-textarea:focus, .ed-select:focus {
+      border-color: var(--accent);
+    }
+    .egg-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(2, 6, 23, 0.6);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      font-size: 12.5px;
+    }
+    .egg-row.done {
+      border-color: rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.08);
+    }
+    #pngPreviewImg {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      display: block;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Фоновый Canvas (снег и салюты) -->
+  <canvas id="bgCanvas"></canvas>
+  <!-- Матричный дождь -->
+  <canvas id="matrixCanvas"></canvas>
+
+  <!-- Панель разработчика (видна ТОЛЬКО админу 197939543 или в превью вне Telegram) -->
+  <div id="devBarWrap">
+    <div class="dev-bar-inner">
+      <div class="dev-top-row">
+        <span class="dev-title" id="devTitle">🛠️ DEV MODE · ПРОТОКОЛ v4.1</span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="dev-btn gold" id="openEditorBtn">⚙️ Редактор</button>
+          <button type="button" class="dev-btn" id="toggleDevBodyBtn">Свернуть</button>
+        </div>
+      </div>
+      <div class="dev-body" id="devBody">
+        <div class="dev-row" id="devProfilesRow"></div>
+        <div class="dev-row" id="devStagesRow">
+          <button type="button" class="dev-btn" data-jump="intro">Интро</button>
+          <button type="button" class="dev-btn" data-jump="1">1</button>
+          <button type="button" class="dev-btn" data-jump="2">2</button>
+          <button type="button" class="dev-btn" data-jump="3">3</button>
+          <button type="button" class="dev-btn" data-jump="4">4</button>
+          <button type="button" class="dev-btn" data-jump="5">5</button>
+          <button type="button" class="dev-btn" data-jump="6">6</button>
+          <button type="button" class="dev-btn" data-jump="finale">Финал</button>
+          <button type="button" class="dev-btn gold" id="devMaxEggsBtn">100%</button>
+          <button type="button" class="dev-btn danger" id="devResetBtn">Сброс</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Основной контейнер квеста -->
+  <div class="app-shell">
+    <!-- Шапка -->
+    <header class="topbar" id="mainTopbar">
+      <div class="topbar-left">
+        <div class="clock-pill" id="headerClock" title="Нажми на часы...">23:59:59</div>
+        <div class="agent-chip" id="headerAgent">Синхронизация...</div>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="icon-pill" id="eggsPill" title="Список пасхалок">🥚 <span id="eggsCount">0</span>/6</button>
+        <button type="button" class="icon-pill" id="soundPill" title="Вкл/выкл звук">🔊</button>
+      </div>
+    </header>
+
+    <!-- Индикатор 6 этапов -->
+    <div class="progress-track" id="progressTrack">
+      <div class="progress-seg" data-seg="1"></div>
+      <div class="progress-seg" data-seg="2"></div>
+      <div class="progress-seg" data-seg="3"></div>
+      <div class="progress-seg" data-seg="4"></div>
+      <div class="progress-seg" data-seg="5"></div>
+      <div class="progress-seg" data-seg="6"></div>
+    </div>
+
+    <!-- Динамическая область активного этапа -->
+    <main id="stageRoot"></main>
+
+    <!-- Футер с пасхалкой на версии -->
+    <footer class="app-footer">
+      <span id="footerContext">КАНУН 2027</span>
+      <button type="button" class="ver-btn" id="versionBtn">Протокол v4.1</button>
+    </footer>
+  </div>
+
+  <!-- Кнопка умной помощи «После шампанского» -->
+  <button type="button" id="champagneBtn">🥂 Подсказка</button>
+
+  <!-- Всплывающий тост -->
+  <div id="toast"></div>
+
+  <!-- Модалка: Помощь «После шампанского» -->
+  <div class="modal-backdrop" id="helpModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">🥂 Режим «После шампанского»</h3>
+        <button type="button" class="modal-close" data-close="helpModal">✕</button>
+      </div>
+      <p class="stage-desc" id="helpModalText" style="margin-bottom:14px;"></p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button type="button" class="btn btn-gold btn-sm" id="helpAutoBtn">⚡ Авто-помощь (пройти этот шаг)</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-close="helpModal">Попробую сам(а)!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модалка: Список пасхалок -->
+  <div class="modal-backdrop" id="eggsModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">🥚 Трекер пасхалок (<span id="eggsModalCount">0</span>/6)</h3>
+        <button type="button" class="modal-close" data-close="eggsModal">✕</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px;">
+        Собери все 6 секретов, чтобы открыть Золотую концовку и штамп «100% СИНХРОНИЗАЦИЯ» на открытке!
+      </p>
+      <div id="eggsListBody"></div>
+    </div>
+  </div>
+
+  <!-- Модалка: Диагностическая консоль (Пасхалка #5) -->
+  <div class="modal-backdrop" id="diagModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">🧪 Секретная диагностика v4.1</h3>
+        <button type="button" class="modal-close" data-close="diagModal">✕</button>
+      </div>
+      <pre id="diagContent" style="margin:0 0 12px;padding:12px;border-radius:12px;background:#020617;border:1px solid var(--border);font-family:var(--font-mono);font-size:11px;color:#7dd3fc;overflow-x:auto;white-space:pre-wrap;"></pre>
+      <button type="button" class="btn btn-ghost btn-sm" data-close="diagModal">Закрыть консоль</button>
+    </div>
+  </div>
+
+  <!-- Модалка: Предпросмотр PNG-открытки 1080×1350 -->
+  <div class="modal-backdrop" id="pngModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">🖼️ Открытка 2027 (1080×1350)</h3>
+        <button type="button" class="modal-close" data-close="pngModal">✕</button>
+      </div>
+      <img id="pngPreviewImg" alt="Новогодняя открытка 2027" />
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button type="button" class="btn btn-gold btn-sm" id="pngDownloadBtn">⬇️ Скачать PNG-открытку</button>
+        <p style="margin:0;font-size:11.5px;color:var(--muted);text-align:center;">
+          В Telegram на телефоне также можно зажать картинку пальцем → «Сохранить».
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модалка: 5-вкладочный Редактор (только Dev Mode) -->
+  <div class="modal-backdrop" id="editorModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title" id="editorModalTitle">⚙️ Редактор профиля</h3>
+        <button type="button" class="modal-close" data-close="editorModal">✕</button>
+      </div>
+      <div class="ed-tabs" id="editorTabs">
+        <button type="button" class="ed-tab active" data-tab="0">1. Профиль</button>
+        <button type="button" class="ed-tab" data-tab="1">2. Этапы 1–2</button>
+        <button type="button" class="ed-tab" data-tab="2">3. Этапы 3–6</button>
+        <button type="button" class="ed-tab" data-tab="3">4. Финал</button>
+        <button type="button" class="ed-tab" data-tab="4">5. Экспорт</button>
+      </div>
+      <div id="editorBody"></div>
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+
+    /* =========================================================================
+       1. ГЛОБАЛЬНАЯ КОНФИГУРАЦИЯ И 5 ГОТОВЫХ ПРОФИЛЕЙ
+    ========================================================================= */
+    const ADMIN_ID = "197939543";
+    let DEV_BROWSER_PREVIEW = true; /*__PROD_FLAG__*/
+
+    /*__PROFILES_START__*/
+    const DEFAULT_PROFILES = {
+      dima: {
+        key: "dima",
+        name: "Дима",
+        telegramId: "362048535",
+        username: "",
+        fallbackCode: "DIMA2027",
+        accent: "#38bdf8",
+        tone: "sarcastic",
+        replyUsername: "SKVernij",
+        introSubtitle: "Дима, хронометр завис на 23:59:59 — пора отправить лишнее в шредер, подкрутить настройки 3D-принтера реальности и запустить ваш с Дашей 2027-й.",
+        shredderCards: [
+          "Бесконечная калибровка стола и отклеившийся первый слой",
+          "Мысль «где взять бабки»",
+          "Завод джебани"
+        ],
+        stubbornMessages: [
+          "⚠️ Не так быстро, Дима! Завод джебани просто так смену не закрывает — пиши объяснительную!",
+          "⚠️ Мастер смены просит выйти ещё и в субботу! Смахни жёстче!",
+          "⚠️ Турникет проходной заклинило! Последний решающий рывок к каникулам!"
+        ],
+        uvDocText: "АРХИВ 2026 // АГЕНТ: ДИМА\n> Статус семьи: [УСПЕШНО ОБНОВЛЁН 💍]\n> Главная цель 2027: [НАУЧИТЬСЯ ДЕЛАТЬ БАБКИ]\n> Частота радиоэфира: [ПРОЯВИТЬ УФ]\n> P.S. Проверь нижний правый угол...",
+        uvClue: "Частота прорыва: 102.7 MHz",
+        uvSecretNote: "Секретный чертёж: нет, печатать купюры на 3D-принтере всё ещё незаконно.",
+        calibration: [
+          { label: "Температура сопла", target: 80, tolerance: 9, initial: 28 },
+          { label: "Идеальный первый слой", target: 40, tolerance: 9, initial: 78 },
+          { label: "Курс на бабки", target: 75, tolerance: 9, initial: 22 }
+        ],
+        radioSignals: [
+          { freq: 90.8, text: "[Сводка 2027] Поздравляем молодую семью — Диму и Дашу — с первым общим Новым годом в новом статусе!" },
+          { freq: 96.4, text: "[Отдел финансов] Смена статуса с «завод джебани» на «делаем бабки» запланирована на 2027 год." },
+          { freq: 102.7, text: "[Главный сигнал] Чтобы запустить 2027-й без суеты, введи в терминале слово: ВЫХОДНОЙ" }
+        ],
+        radioGhostText: "[99.9 MHz · Цех оливье] Дима, филамент не закончится, а майонеза хватит до 3 января. В терминале работает команда olivier.",
+        terminalCodeword: "выходной",
+        terminalAliases: ["принтер", "бабки"],
+        terminalHint: "День, в который не надо вставать в 6 утра (8 букв, звучало на 102.7 MHz).",
+        terminalWelcome: "FAMILY-OS v2027 // Добро пожаловать, Дима. Введи слово из эфира 102.7 MHz (или help):",
+        terminalCommands: {
+          olivier: "🥗 Бухгалтерия одобрила безлимитный Оливье для Димы и Даши. Налог на майонез = 0%."
+        },
+        reactorLabel: "УДЕРЖИВАЙ ДЛЯ ПРОРЫВА В 2027",
+        reactorDesc: "Последний рывок! Удерживай кнопку, чтобы окончательно закрыть вкладку 2026-го и запустить ваш с Дашей новый год.",
+        finaleTitle: "Дима и Даша, с Новым 2027 годом!",
+        finaleParagraphs: [
+          "Петля 31 декабря взломана! 2026-й точно войдёт в историю — ваша свадьба стала мощнейшим апгрейдом года, и в 2027-й вы заходите уже официальным дуэтом.",
+          "Желаю вам в новом году жить в кайф и без вечной гонки: чтобы поясница не хрустела, фильмы на вечер выбирались с первой минуты, завод джебани занимал минимум нервов, а те самые идеи из черновиков наконец превратились в стабильные бабки!"
+        ],
+        perks: [
+          "🖨️ Вечный запас филамента и ноль брака",
+          "💸 Секретный курс «Как делать бабки»",
+          "🛡️ Иммунитет к заводу джебаному"
+        ],
+        secretTitle: "★ 100% СИНХРОНИЗАЦИЯ: ГЛАВНЫЙ ИНЖЕНЕР 2027 ГОДА ★",
+        secretText: "Ты собрал все 6 пасхалок! Золотая открытка активирована: пусть в 2027-м станок удачи работает без сбоев, а семейный бюджет растёт как на дрожжах.",
+        pngBadge: "ДИМА И ДАША // 2027"
+      },
+
+      lesha: {
+        key: "lesha",
+        name: "Лёша",
+        telegramId: "1143550921",
+        username: "",
+        fallbackCode: "LESHA2027",
+        accent: "#34d399",
+        tone: "sarcastic",
+        replyUsername: "SKVernij",
+        introSubtitle: "Лёша, хронометр завис на 23:59:59 — пора списать армейский абсурд в утиль и запустить для тебя, Алины и Есении нормальный 2027 год.",
+        shredderCards: [
+          "Армейские заёбы и бессмысленный устав",
+          "Проблемы с хатой и жилищный квест",
+          "Вечный недосып и лишняя суета 2026-го",
+          "Командир-додик"
+        ],
+        stubbornMessages: [
+          "⚠️ Командир-додик упирается и требует доклад строго по форме! Смахни ещё раз!",
+          "⚠️ «Отставить праздник, где бирка на оливье?!» — не слушай его, шредь дальше!",
+          "⚠️ Почти выгнал за КПП! Контрольный свайп на гражданку!"
+        ],
+        uvDocText: "ПРИКАЗ №2027 // АГЕНТ: ЛЁША\n> Статус 2026: [ПЕРЕЖИЛ БЕЗ ПОТЕРЬ]\n> Приоритет: [СЕМЬЯ + ХАТА + БАБКИ]\n> Частота связи: [ПРОЯВИТЬ УФ]\n> P.S. Загляни фонариком в правый нижний угол...",
+        uvClue: "Частота маяка: 104.2 MHz",
+        uvSecretNote: "Секретный приказ на 2027: перевести Лёшу на режим «семья, уют и бабки».",
+        calibration: [
+          { label: "Дистанция от командира", target: 85, tolerance: 9, initial: 25 },
+          { label: "Квадратные метры счастья", target: 45, tolerance: 9, initial: 82 },
+          { label: "Генератор бабок", target: 75, tolerance: 9, initial: 20 }
+        ],
+        radioSignals: [
+          { freq: 91.4, text: "[Жилищная сводка] Внимание: в 2027 году все проблемы с хатой обязаны безоговорочно капитулировать." },
+          { freq: 97.2, text: "[Семейный канал] Тёплый новогодний привет Алине и маленькой Есении — главной группе поддержки!" },
+          { freq: 104.2, text: "[Штаб 2027] Режим устава отключён! Пароль для Хроно-терминала: СВОБОДА" }
+        ],
+        radioGhostText: "[99.9 MHz · Полевая кухня] Лёша, наряд вне очереди отменён — вместо него оливье! В терминале работают команды olivier и sudo.",
+        terminalCodeword: "свобода",
+        terminalAliases: ["хата", "дембель"],
+        terminalHint: "Главное состояние, когда вокруг нет ни устава, ни командиров-додиков (7 букв, было на 104.2 MHz).",
+        terminalWelcome: "CHRONO-TERM v4.1 // Лёша на связи. Устав отключён — введи пароль (или help):",
+        terminalCommands: {
+          sudo: "🫡 Права Верховного Главнокомандующего на 2027 год переданы Лёше (по согласованию с Алиной и Есенией)."
+        },
+        reactorLabel: "ЗАЖАТЬ → СПИСАТЬ 2026, ЗАПУСТИТЬ 2027",
+        reactorDesc: "Последняя команда перед Новым годом! Удерживай кнопку, чтобы оставить весь дурдом за забором 2026-го и запустить нормальный 2027-й.",
+        finaleTitle: "Лёша, Алина и Есения, с Новым 2027 годом!",
+        finaleParagraphs: [
+          "Петля 31 декабря разорвана! Ты героически вывез весь армейский абсурд и суету 2026-го — теперь пусть всё лишнее и все бесячие персонажи остаются строго в прошлом году.",
+          "Желаю вашей семье в 2027-м крепкого сна, тёплого дома, красивого и окончательного решения вопроса с хатой, побольше спокойных дней с Алиной и Есенией — и чтобы бабки наконец начали делаться легко и без выноса мозга!"
+        ],
+        perks: [
+          "🏠 Идеальное решение по хате",
+          "💸 Режим «Научился делать бабки»",
+          "🫡 Полный иммунитет к командирам-додикам"
+        ],
+        secretTitle: "★ 100% СИНХРОНИЗАЦИЯ: ГЕНЕРАЛ СВОБОДЫ И БАБОК ★",
+        secretText: "Все 6 пасхалок собраны! Приказом №2027 тебе присвоено внеочередное звание, золотая открытка и годовой запас удачи без единого выноса мозга.",
+        pngBadge: "ЛЁША, АЛИНА И ЕСЕНИЯ // 2027"
+      },
+
+      vadik: {
+        key: "vadik",
+        name: "Вадим",
+        telegramId: "1920603544",
+        username: "",
+        fallbackCode: "VADIK2027",
+        accent: "#3b82f6",
+        tone: "sarcastic",
+        replyUsername: "SKVernij",
+        introSubtitle: "Вадим, 2027 год застрял на кочке из-за -5° УВН — пора включить спорт-режим и прорвать петлю 31 декабря.",
+        shredderCards: [
+          "МорГео джебани",
+          "-5° УВН (когда враг спрятался за малейшей кочкой)",
+          "Паранойя про Check Engine и лишние поездки в сервис",
+          "Задний ход 4 км/ч"
+        ],
+        stubbornMessages: [
+          "⚠️ Карточка отъезжает в шредер со скоростью 4 км/ч! Поддай газу ещё раз!",
+          "⚠️ Рикошет! Броня не пробита — врубай спорт-режим и смахивай повторно!",
+          "⚠️ Осталось полметра до шредера — тапку в пол контрольным свайпом!"
+        ],
+        uvDocText: "ТЕХПАСПОРТ 2027 // АГЕНТ: ВАДИМ\n> Состояние мотора: [В НОРМЕ]\n> Углы склонения: [ТРЕБУЮТ АПГРЕЙДА]\n> Частота радио: [ПРОЯВИТЬ УФ]\n> P.S. Проверь правый нижний угол...",
+        uvClue: "Частота сигнала: 105.5 MHz",
+        uvSecretNote: "Патчноут 2027: танкам апнули задний ход, а BMW едет весь год без сервиса.",
+        calibration: [
+          { label: "Углы наводки (УВН)", target: 85, tolerance: 9, initial: 30 },
+          { label: "Скорость заднего хода", target: 35, tolerance: 9, initial: 78 },
+          { label: "Тяга BMW", target: 70, tolerance: 9, initial: 18 }
+        ],
+        radioSignals: [
+          { freq: 91.2, text: "[Гаражная сводка] Прогноз на 2027: BMW радует, масло не жрёт, дороги ровные, а поворотники работают по желанию." },
+          { freq: 96.8, text: "[Рабочий чат] МорГео джебани официально поставлено на паузу на время праздников." },
+          { freq: 105.5, text: "[Главный эфир] Ключ для Хроно-терминала: БЭХА (или BMW)" }
+        ],
+        radioGhostText: "[99.9 MHz · Танковый канал] Не пробил! Зато оливье пройдёт с первого раза. В терминале введи olivier или matrix.",
+        terminalCodeword: "бэха",
+        terminalAliases: ["бмв", "bmw"],
+        terminalHint: "Легендарная баварская марка, по-народному или латиницей — над её Check Engine и поворотниками шутят те, кто просто завидует (105.5 MHz).",
+        terminalWelcome: "CHRONO-TERM v4.1 // Вадим в кабине. Введи ключ зажигания (или help):",
+        terminalCommands: {
+          matrix: "🟩 Нео, ты обошёл все пробки, камеры и -5° УВН! Зелёная волна на 2027-й активирована."
+        },
+        reactorLabel: "ТАПКУ В ПОЛ → ЗАПУСК 2027",
+        reactorDesc: "Приборы в норме, Check Engine молчит. Зажми кнопку газа до упора и залетай в 2027-й без пробуксовок!",
+        finaleTitle: "Вадим, с Новым 2027 годом!",
+        finaleParagraphs: [
+          "Петля 31 декабря пройдена без пробуксовок! Спасибо за год, шутки и компанию.",
+          "Желаю, чтобы 2027-й летел вперёд как бодрая бэха без единой ошибки на приборке, МорГео джебани не выносило мозг, а в любой ситуации хватало и УВН, и скорости заднего хода, и бабок!"
+        ],
+        perks: [
+          "🚗 БМВ (и Мазда) без Check Engine весь год",
+          "🎯 Апгрейд до -15° УВН и 40 км/ч задом",
+          "💸 Полный бак и свободный кэш на любые хотелки"
+        ],
+        secretTitle: "★ 100% СИНХРОНИЗАЦИЯ: МАСТЕР ОБХОДА КОЧЕК ★",
+        secretText: "6 из 6 пасхалок! Выдан платиновый талон на вечно зелёный светофор, ровный асфальт и двойной запас удачи на весь 2027 год.",
+        pngBadge: "ВАДИМ // С НОВЫМ 2027 ГОДОМ"
+      },
+
+      lada: {
+        key: "lada",
+        name: "Лада",
+        telegramId: "928098779",
+        username: "list_lada",
+        fallbackCode: "LADA2027",
+        accent: "#fb7185",
+        tone: "warm",
+        replyUsername: "SKVernij",
+        introSubtitle: "Лада, часы замерли на 23:59:59 — давай выкинем в шредер всю хандру 2026-го и запустим твой классный, спокойный и богатый 2027 год.",
+        shredderCards: [
+          "Токсичное старое руководство (уже в прошлом, но дошредим для верности!)",
+          "Депрессуха и хандра 2026-го",
+          "Инфоцыганские мысли про «успешный успех»",
+          "Внутренний достигатор"
+        ],
+        stubbornMessages: [
+          "⚠️ Внутренний достигатор требует «ещё чуть-чуть постараться»! Нет уж, смахивай его ещё раз!",
+          "⚠️ Он шепчет: «Вставай в 5 утра и веди трекер привычек!» — не ведись, шредь смелее!",
+          "⚠️ Почти сдался! Отправь его в отпуск контрольным свайпом!"
+        ],
+        uvDocText: "ЛИЧНЫЙ АРХИВ // ДЛЯ ЛАДЫ\n> Главная победа 2026: [УХОД ОТ ТОКСИКОВ ✓]\n> План на 2027: [НОВЫЕ ВЫСОТЫ + БАБКИ]\n> Частота радио: [ПРОЯВИТЬ УФ]\n> P.S. Маленький секрет в правом нижнем углу...",
+        uvClue: "Волна 2027: 101.8 MHz",
+        uvSecretNote: "Официальный вердикт: сменить работу в 2026 — уже мощнейшая победа!",
+        calibration: [
+          { label: "Иммунитет к токсикам", target: 85, tolerance: 9, initial: 26 },
+          { label: "Пофигизм к достигаторству", target: 45, tolerance: 9, initial: 84 },
+          { label: "Магнит для бабок", target: 75, tolerance: 9, initial: 20 }
+        ],
+        radioSignals: [
+          { freq: 92.6, text: "[Архив 2026] Подтверждаю: старое токсичное руководство навсегда заблокировано без права возврата." },
+          { freq: 97.6, text: "[Прогноз 2027] Новое место работы — отличный старт и трамплин. Дальше — только выше, спокойнее и с нормальными бабками!" },
+          { freq: 101.8, text: "[Тёплый сигнал] Кодовое слово для Хроно-терминала: КРЫСЯ" }
+        ],
+        radioGhostText: "[99.9 MHz · Новогодний эфир] Лада, гирлянды на максимуме, депрессуха на нуле! Попробуй команды olivier и matrix в терминале.",
+        terminalCodeword: "крыся",
+        terminalAliases: [],
+        terminalHint: "Наш секретный пароль из 5 букв (звучал весь год и на волне 101.8 MHz).",
+        terminalWelcome: "CHRONO-TERM v4.1 // Привет, Лада! Введи наше легендарное слово (или команду help):",
+        terminalCommands: {
+          matrix: "🟩 Ты вышла из матрицы достигаторства и токсичных чатов! В 2027-м правила пишешь только ты ✨"
+        },
+        reactorLabel: "УДЕРЖИВАЙ ДЛЯ ЗАПУСКА 2027",
+        reactorDesc: "Всё лишнее осталось в шредере. Удерживай кнопку пару секунд — и открываем твой классный, свободный и светлый 2027 год!",
+        finaleTitle: "Ладик, с Новым 2027 годом!",
+        finaleParagraphs: [
+          "Петля 31 декабря разорвана! Хочу отдельно сказать: ты в этом году сделала реально смелый и важный шаг — ушла от токсичного руководства и сменила работу. Пусть новое место пока не предел мечтаний, но главное уже случилось: ты сдвинула всё с мёртвой точки, и я правда в тебя верю. У тебя всё получится!",
+          "Желаю, чтобы в 2027-м депрессуха, сомнения и гонка за чужим «успешным успехом» остались далеко позади. Пусть вершины берутся в кайф, в жизни станет больше лёгкости и поводов гордиться собой — ну и пусть мы наконец научимся делать бабки (и квартиры, раз уж нам их никто не дарит)!"
+        ],
+        perks: [
+          "✨ Спокойная голова и вера в себя",
+          "🚀 Трамплин к работе мечты",
+          "💸 Бабки (и хаты!) без выгорания",
+          "🐀 Невидимая поддержка и удача от Крыси 24/7",
+          "🕯️ Уют, гармония и ноль вечерних загонов"
+        ],
+        secretTitle: "★ 100% СИНХРОНИЗАЦИЯ: СЕРТИФИКАТ АНТИ-ДОСТИГАТОРА ★",
+        secretText: "Ты собрала все 6 пасхалок! Лада, тебе официально выдаётся Золотая открытка и разрешение покорять любые вершины исключительно в комфортном темпе и с улыбкой!",
+        pngBadge: "ЛАДА // С НОВЫМ 2027 ГОДОМ"
+      },
+
+      lera: {
+        key: "lera",
+        name: "Лера",
+        telegramId: "858320709",
+        username: "",
+        fallbackCode: "LERA2027",
+        accent: "#fbbf24",
+        tone: "warm",
+        replyUsername: "SKVernij",
+        introSubtitle: "Лера, стрелки замерли на 23:59:59 — давай красиво выключим суету декабря и запустим твой самый классный 2027 год.",
+        shredderCards: [
+          "Декабрьская гонка и рабочие созвоны",
+          "Дни, когда приходится что-то «превозмогать»",
+          "Серые будни без отпуска",
+          "Будильник на 7 утра в январе"
+        ],
+        stubbornMessages: [
+          "⚠️ Январский будильник отчаянно пытается зазвенеть! Дожимай его в шредер!",
+          "⚠️ Он снова отложился на «ещё 5 минуточек» и звенит ещё громче! Смахни смелее!",
+          "⚠️ Последний сигнал — выключаем его до конца каникул контрольным свайпом!"
+        ],
+        uvDocText: "ЗОЛОТОЙ АРХИВ // ДЛЯ ЛЕРЫ\n> Курс на 2027: [УЮТ, КОФЕ И НОВЫЕ СТРАНЫ]\n> Научный статус звёзд: [БЛАГОПРИЯТНЫЙ]\n> Частота радио: [ПРОЯВИТЬ УФ]\n> P.S. Загляни в правый нижний угол...",
+        uvClue: "Волна 2027: 103.4 MHz",
+        uvSecretNote: "Нейросеть всё пересчитала: шансы на офигительный 2027-й — ровно 100%.",
+        calibration: [
+          { label: "Идеальный кофе", target: 80, tolerance: 9, initial: 24 },
+          { label: "Уют на каникулах", target: 42, tolerance: 9, initial: 80 },
+          { label: "Курс на восток", target: 70, tolerance: 9, initial: 20 }
+        ],
+        radioSignals: [
+          { freq: 91.8, text: "[Кинопрограмма каникул] Плед, горячая кружка и абсолютно законный зимний марафон любимого кино." },
+          { freq: 96.2, text: "[Авиасводка 2027] Маршрут в сторону Японии уже прогружается — далеко чемодан не убирай!" },
+          { freq: 103.4, text: "[Золотой сигнал] Новый год как классный фильм — кодовое слово для Хроно-терминала: СЮЖЕТ" }
+        ],
+        radioGhostText: "[99.9 MHz · Новогодний эфир] Бенгальские огни зажжены, ретроградность отменена! Попробуй команды coffee или olivier в терминале.",
+        terminalCodeword: "сюжет",
+        terminalAliases: ["токио"],
+        terminalHint: "Главная линия истории — у твоего 2027-го она обещает быть топовой (5 букв, 103.4 MHz).",
+        terminalWelcome: "CHRONO-TERM v4.1 // Привет, Лера! Введи код доступа с 103.4 MHz (или help):",
+        terminalCommands: {
+          coffee: "☕ Выдан идеальный горячий кофе, который магически не остывает, даже если отвлечься на 15 минут!",
+          люмос: "🪄 Люмос Максима! В петле стало светлее, но главный пароль всё-таки звучал на 103.4 MHz 😉",
+          lumos: "🪄 Люмос Максима! В петле стало светлее, но главный пароль всё-таки звучал на 103.4 MHz 😉"
+        },
+        reactorLabel: "ЗАПУСТИТЬ ПРЕМЬЕРУ 2027",
+        reactorDesc: "Скучные сцены вырезаны, звёзды (чисто научно!) выставлены по местам. Удерживай кнопку пару секунд — запускаем премьеру твоего 2027 года!",
+        finaleTitle: "Лера, с Новым 2027 годом!",
+        finaleParagraphs: [
+          "Петля 31 декабря разорвана, и премьера твоего 2027-го официально началась! Пусть эти январские каникулы тянутся приятно долго — с горячим кофе, уютными вечерами, хорошим кино и правом вообще никуда не бежать.",
+          "Желаю, чтобы сюжет нового года оказался захватывающим, но без лишней драмы: побольше классных поездок, живых эмоций, красивых совпадений и того самого ощущения, что впереди только самое интересное!"
+        ],
+        perks: [
+          "🎫 Билет в путешествие мечты",
+          "☕ Безлимит идеального кофе",
+          "🎬 Год с рейтингом 9.8 и без лишней драмы"
+        ],
+        secretTitle: "★ 100% СИНХРОНИЗАЦИЯ: НАУЧНО ОДОБРЕННЫЙ 2027 ★",
+        secretText: "Все 6 пасхалок найдены! Даже с точки зрения строгой астрономии звёзды сошлись идеально — забирай Золотую открытку и самый классный год впереди!",
+        pngBadge: "ЛЕРА // С НОВЫМ 2027 ГОДОМ"
+      }
+    };
+    /*__PROFILES_END__*/
+
+    /* =========================================================================
+       2. БЕЗОПАСНОЕ ХРАНИЛИЩЕ, SHA-256 И УТИЛИТЫ
+    ========================================================================= */
+    const SafeStorage = (() => {
+      const mem = new Map();
+      return {
+        get(key) {
+          try {
+            const v = window.localStorage.getItem(key);
+            return v !== null ? v : (mem.has(key) ? mem.get(key) : null);
+          } catch (e) {
+            return mem.has(key) ? mem.get(key) : null;
+          }
+        },
+        set(key, val) {
+          mem.set(key, String(val));
+          try { window.localStorage.setItem(key, String(val)); } catch (e) {}
+        },
+        remove(key) {
+          mem.delete(key);
+          try { window.localStorage.removeItem(key); } catch (e) {}
+        }
+      };
+    })();
+
+    /** Компактный pure-JS SHA-256 (работает даже на file:// и без HTTPS) */
+    function sha256Hex(str) {
+      const bytes = new TextEncoder().encode(String(str));
+      const K = [
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+      ];
+      let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+      const bitLen = bytes.length * 8;
+      const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+      const buf = new Uint8Array(paddedLen);
+      buf.set(bytes);
+      buf[bytes.length] = 0x80;
+      const view = new DataView(buf.buffer);
+      view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+      view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+      const W = new Uint32Array(64);
+      const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+      for (let off = 0; off < paddedLen; off += 64) {
+        for (let i = 0; i < 16; i++) W[i] = view.getUint32(off + i * 4, false);
+        for (let i = 16; i < 64; i++) {
+          const s0 = rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3);
+          const s1 = rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10);
+          W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;
+        }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let i = 0; i < 64; i++) {
+          const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+          const ch = (e & f) ^ (~e & g);
+          const t1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+          const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const t2 = (S0 + maj) >>> 0;
+          h = g; g = f; f = e; e = (d + t1) >>> 0;
+          d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+        }
+        H = [
+          (H[0] + a) >>> 0, (H[1] + b) >>> 0, (H[2] + c) >>> 0, (H[3] + d) >>> 0,
+          (H[4] + e) >>> 0, (H[5] + f) >>> 0, (H[6] + g) >>> 0, (H[7] + h) >>> 0
+        ];
+      }
+      return H.map(x => x.toString(16).padStart(8, "0")).join("");
+    }
+
+    function escapeHtml(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function hexToRgba(hex, alpha) {
+      const m = String(hex || "#38bdf8").replace("#", "");
+      const full = m.length === 3 ? m.split("").map(c => c + c).join("") : m;
+      const n = parseInt(full, 16);
+      if (isNaN(n)) return `rgba(56, 189, 248, ${alpha})`;
+      return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+    }
+
+    function formatDuration(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+    }
+
+    function copyToClipboard(text) {
       const ta = document.createElement("textarea");
       ta.value = text;
       ta.style.position = "fixed";
@@ -233,23 +1716,2117 @@
       ta.select();
       try {
         document.execCommand("copy");
-        showToast("📋 Скопировано: " + text);
-      } catch (err) {
-        showToast("Не удалось скопировать автоматически");
+        showToast("📋 Скопировано в буфер!");
+      } catch (e) {
+        showToast("Не удалось скопировать");
       }
       document.body.removeChild(ta);
     }
 
-    /** Инициализация Telegram WebApp SDK и извлечение данных пользователя */
-    function readTelegramUser() {
+    function downloadTextFile(filename, content, mime = "application/json") {
+      const blob = new Blob([content], { type: mime + ";charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    /* =========================================================================
+       3. TELEGRAM SDK И ТАКТИЛЬНАЯ ОТДАЧА
+    ========================================================================= */
+    function getTg() {
       try {
-        const tg = window.Telegram && window.Telegram.WebApp;
-        if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+        return (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+      } catch (e) { return null; }
+    }
+
+    function haptic(type) {
+      try {
+        const tg = getTg();
+        if (!tg || !tg.HapticFeedback) return;
+        if (type === "light" || type === "medium" || type === "heavy") {
+          tg.HapticFeedback.impactOccurred(type);
+        } else if (type === "success" || type === "warning" || type === "error") {
+          tg.HapticFeedback.notificationOccurred(type);
+        } else {
+          tg.HapticFeedback.selectionChanged();
+        }
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       4. ПРОЦЕДУРНЫЙ ЗВУКОВОЙ СИНТЕЗАТОР (WEB AUDIO API)
+    ========================================================================= */
+    const SFX = (() => {
+      let ctx = null;
+      let enabled = true;
+      let noiseNode = null;
+      let noiseGain = null;
+
+      function ensureCtx() {
+        if (!enabled) return null;
+        try {
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            ctx = new AC();
+          }
+          if (ctx.state === "suspended") ctx.resume().catch(() => {});
+          return ctx;
+        } catch (e) { return null; }
+      }
+
+      function tone(freq, dur, type = "sine", vol = 0.08, slideTo = null) {
+        const c = ensureCtx();
+        if (!c) return;
+        try {
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, c.currentTime);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, c.currentTime + dur);
+          g.gain.setValueAtTime(vol, c.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
+          osc.connect(g);
+          g.connect(c.destination);
+          osc.start();
+          osc.stop(c.currentTime + dur + 0.02);
+        } catch (e) {}
+      }
+
+      return {
+        isEnabled: () => enabled,
+        toggle() {
+          enabled = !enabled;
+          if (!enabled) this.stopRadio();
+          return enabled;
+        },
+        unlock() { ensureCtx(); },
+        click() { tone(520, 0.05, "triangle", 0.06, 360); },
+        keyBeep() { tone(740, 0.04, "square", 0.035); },
+        glitch() { tone(190, 0.14, "sawtooth", 0.07, 95); },
+        shred() {
+          const c = ensureCtx();
+          if (!c) return;
+          try {
+            const len = Math.floor(c.sampleRate * 0.22);
+            const buf = c.createBuffer(1, len, c.sampleRate);
+            const d = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+            const src = c.createBufferSource();
+            const flt = c.createBiquadFilter();
+            const g = c.createGain();
+            flt.type = "bandpass";
+            flt.frequency.value = 1400;
+            g.gain.value = 0.12;
+            src.buffer = buf;
+            src.connect(flt);
+            flt.connect(g);
+            g.connect(c.destination);
+            src.start();
+          } catch (e) {}
+        },
+        sonar() {
+          tone(660, 0.14, "sine", 0.08, 880);
+          setTimeout(() => tone(990, 0.22, "sine", 0.07), 110);
+        },
+        egg() {
+          [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.18, "triangle", 0.08), i * 75));
+        },
+        fanfare() {
+          [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => tone(f, 0.32, "triangle", 0.09), i * 95));
+        },
+        firework() {
+          tone(280, 0.18, "sine", 0.05, 620);
+          setTimeout(() => this.shred(), 160);
+        },
+        reactorTick(pct) {
+          tone(180 + pct * 4.5, 0.07, "sawtooth", 0.045);
+        },
+        startRadio() {
+          const c = ensureCtx();
+          if (!c || noiseNode) return;
+          try {
+            const len = c.sampleRate * 2;
+            const buf = c.createBuffer(1, len, c.sampleRate);
+            const d = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+            const src = c.createBufferSource();
+            src.buffer = buf;
+            src.loop = true;
+            const flt = c.createBiquadFilter();
+            flt.type = "bandpass";
+            flt.frequency.value = 1100;
+            const g = c.createGain();
+            g.gain.value = 0.025;
+            src.connect(flt);
+            flt.connect(g);
+            g.connect(c.destination);
+            src.start();
+            noiseNode = src;
+            noiseGain = g;
+          } catch (e) {}
+        },
+        setRadioNoise(level) {
+          if (noiseGain && ctx) {
+            try { noiseGain.gain.setTargetAtTime(Math.max(0.002, level * 0.03), ctx.currentTime, 0.05); } catch (e) {}
+          }
+        },
+        stopRadio() {
+          try {
+            if (noiseNode) { noiseNode.stop(); noiseNode.disconnect(); }
+          } catch (e) {}
+          noiseNode = null;
+          noiseGain = null;
+        }
+      };
+    })();
+
+    /* =========================================================================
+       5. СОСТОЯНИЕ ПРИЛОЖЕНИЯ, ПАСХАЛКИ И ХРАНЕНИЕ ПРОГРЕССА
+    ========================================================================= */
+    const OVERRIDES_KEY = "chrono_v4_1_profiles_overrides";
+    let PROFILES = JSON.parse(JSON.stringify(DEFAULT_PROFILES));
+
+    const EGG_CATALOG = [
+      { id: "clock", icon: "⏰", title: "Повелитель секунд", hint: "Постучи 5 раз по застывшим часам 23:59:59." },
+      { id: "uv", icon: "🔦", title: "УФ-детектив", hint: "Посвети УФ-фонариком в правый нижний угол на Этапе 2." },
+      { id: "radio", icon: "📻", title: "Призрачная волна", hint: "Поймай секретную частоту 99.9 MHz на Этапе 4." },
+      { id: "hacker", icon: "💻", title: "Тайный терминал", hint: "Введи секретную команду (help, coffee, matrix, sudo, olivier) на Этапе 5." },
+      { id: "diag", icon: "🧪", title: "Системный инженер", hint: "Нажми 3 раза на версию «Протокол v4.1» в самом низу." },
+      { id: "fireworks", icon: "🎆", title: "Пиротехник 2027", hint: "Запусти 7 салютов тапом по ночному небу в Финале." }
+    ];
+
+    const STATE = {
+      isDevMode: false,
+      isStranger: false,
+      activeKey: "dima",
+      stage: "intro", // gatekeeper | intro | 1..6 | finale
+      completed: false,
+      foundEggs: [],
+      selectedPerk: "",
+      startTime: Date.now(),
+      elapsedSeconds: 0,
+      fireworksTapped: 0,
+      tgUser: { inTelegram: false, id: "", username: "", firstName: "" }
+    };
+
+    let activeStageRaf = null;
+    let idleHelpTimer = null;
+    let idleHelpConfig = { text: "", onAuto: null };
+    let toastTimer = null;
+    let clockTaps = 0;
+    let verTaps = 0;
+    let activeEdTab = 0;
+
+    function loadProfileOverrides() {
+      try {
+        const raw = SafeStorage.get(OVERRIDES_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          Object.keys(parsed).forEach(k => {
+            if (PROFILES[k]) PROFILES[k] = Object.assign({}, PROFILES[k], parsed[k]);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function saveProfileOverrides() {
+      SafeStorage.set(OVERRIDES_KEY, JSON.stringify(PROFILES));
+    }
+
+    function getActiveProfile() {
+      return PROFILES[STATE.activeKey] || PROFILES.dima;
+    }
+
+    function progressKey(key) {
+      return `chrono_v4_1_prog_${key}`;
+    }
+
+    function loadProgress(key) {
+      try {
+        const raw = SafeStorage.get(progressKey(key));
+        if (!raw) {
+          STATE.stage = "intro";
+          STATE.completed = false;
+          STATE.foundEggs = [];
+          STATE.selectedPerk = "";
+          STATE.elapsedSeconds = 0;
+          STATE.fireworksTapped = 0;
+          STATE.startTime = Date.now();
+          return;
+        }
+        const d = JSON.parse(raw);
+        STATE.stage = d.stage || "intro";
+        STATE.completed = !!d.completed;
+        STATE.foundEggs = Array.isArray(d.foundEggs) ? d.foundEggs : [];
+        STATE.selectedPerk = d.selectedPerk || "";
+        STATE.elapsedSeconds = Number(d.elapsedSeconds) || 0;
+        STATE.fireworksTapped = Number(d.fireworksTapped) || 0;
+        STATE.startTime = Date.now() - STATE.elapsedSeconds * 1000;
+      } catch (e) {
+        STATE.stage = "intro";
+      }
+    }
+
+    function saveProgress() {
+      if (STATE.isStranger) return;
+      if (!STATE.completed && STATE.stage !== "intro") {
+        STATE.elapsedSeconds = Math.max(STATE.elapsedSeconds, Math.floor((Date.now() - STATE.startTime) / 1000));
+      }
+      SafeStorage.set(progressKey(STATE.activeKey), JSON.stringify({
+        stage: STATE.stage,
+        completed: STATE.completed,
+        foundEggs: STATE.foundEggs,
+        selectedPerk: STATE.selectedPerk,
+        elapsedSeconds: STATE.elapsedSeconds,
+        fireworksTapped: STATE.fireworksTapped
+      }));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function applyTheme() {
+      const p = STATE.isStranger ? { accent: "#fb7185", name: "Незнакомец" } : getActiveProfile();
+      const root = document.documentElement.style;
+      root.setProperty("--accent", p.accent || "#38bdf8");
+      root.setProperty("--accent-soft", hexToRgba(p.accent, 0.16));
+      root.setProperty("--accent-glow", hexToRgba(p.accent, 0.36));
+
+      const agentEl = document.getElementById("headerAgent");
+      if (agentEl) {
+        agentEl.textContent = STATE.isStranger ? "ДОСТУП ОГРАНИЧЕН" : `Агент: ${p.name}`;
+      }
+      updateHeaderAndProgress();
+    }
+
+    function updateHeaderAndProgress() {
+      const clock = document.getElementById("headerClock");
+      if (clock) {
+        const isZero = STATE.stage === "finale";
+        clock.textContent = isZero ? "00:00:00" : "23:59:59";
+        clock.classList.toggle("midnight", isZero);
+      }
+
+      const cnt = document.getElementById("eggsCount");
+      const pill = document.getElementById("eggsPill");
+      if (cnt) cnt.textContent = String(STATE.foundEggs.length);
+      if (pill) pill.classList.toggle("golden", STATE.foundEggs.length >= 6);
+
+      const stageNum = typeof STATE.stage === "number" ? STATE.stage : (STATE.stage === "finale" ? 7 : 0);
+      document.querySelectorAll("#progressTrack .progress-seg").forEach(seg => {
+        const n = Number(seg.dataset.seg);
+        seg.classList.toggle("done", n < stageNum || STATE.completed);
+        seg.classList.toggle("current", n === stageNum);
+      });
+    }
+
+    function unlockEgg(id) {
+      if (STATE.isStranger) return;
+      if (STATE.foundEggs.includes(id)) return;
+      STATE.foundEggs.push(id);
+      saveProgress();
+      updateHeaderAndProgress();
+      SFX.egg();
+      haptic("success");
+      const meta = EGG_CATALOG.find(e => e.id === id);
+      showToast(`🥚 Пасхалка ${STATE.foundEggs.length}/6: ${meta ? meta.title : id}!`);
+      if (STATE.foundEggs.length === 6) {
+        setTimeout(() => {
+          SFX.fanfare();
+          showToast("🏆 6/6! Золотая концовка 100% разблокирована!");
+          if (STATE.stage === "finale") renderFinale();
+        }, 700);
+      }
+    }
+
+    function getLiveContextBadge() {
+      const now = new Date();
+      const m = now.getMonth();
+      const d = now.getDate();
+      const h = now.getHours();
+      if (m === 11 && d === 31 && h >= 18) return "🎄 КАНУН НОВОГО ГОДА · 31 ДЕКАБРЯ";
+      if (m === 0 && d === 1) return "🥂 1 ЯНВАРЯ · ПЕРВЫЙ ДЕНЬ 2027";
+      if (h >= 0 && h < 6) return "🌙 НОЧНАЯ СИНХРОНИЗАЦИЯ";
+      if (h >= 6 && h < 12) return "☀️ УТРЕННИЙ ЗАПУСК ПРОТОКОЛА";
+      if (h >= 12 && h < 18) return "⚡ ДНЕВНАЯ КАЛИБРОВКА";
+      return "✨ ВЕЧЕРНИЙ ЭФИР 2027";
+    }
+
+    /* =========================================================================
+       6. УМНАЯ ПОМОЩЬ «ПОСЛЕ ШАМПАНСКОГО»
+    ========================================================================= */
+    function clearIdleHelp() {
+      clearTimeout(idleHelpTimer);
+      const btn = document.getElementById("champagneBtn");
+      if (btn) btn.classList.remove("show");
+    }
+
+    function armIdleHelp(hintText, onAuto) {
+      clearIdleHelp();
+      idleHelpConfig = { text: hintText, onAuto };
+      idleHelpTimer = setTimeout(() => {
+        const btn = document.getElementById("champagneBtn");
+        if (btn) btn.classList.add("show");
+      }, 35000);
+    }
+
+    function triggerChampagneNow() {
+      const btn = document.getElementById("champagneBtn");
+      if (btn) btn.classList.add("show");
+    }
+
+    function openChampagneHelp() {
+      document.getElementById("helpModalText").textContent = idleHelpConfig.text || "Просто следуй подсказке на экране!";
+      const autoBtn = document.getElementById("helpAutoBtn");
+      autoBtn.style.display = idleHelpConfig.onAuto ? "inline-flex" : "none";
+      openModal("helpModal");
+    }
+
+    function closeChampagneHelp() {
+      closeModal("helpModal");
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.add("open");
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.remove("open");
+    }
+
+    /* =========================================================================
+       7. ФОНОВЫЙ CANVAS (СНЕГ + ИНТЕРАКТИВНЫЕ САЛЮТЫ) И МАТРИЧНЫЙ ДОЖДЬ
+    ========================================================================= */
+    const BG = (() => {
+      let canvas, ctx, w = 360, h = 640;
+      const flakes = [];
+      const sparks = [];
+
+      function resize() {
+        if (!canvas) return;
+        w = window.innerWidth || 360;
+        h = window.innerHeight || 640;
+        canvas.width = w;
+        canvas.height = h;
+      }
+
+      function spawnFirework(x, y) {
+        const colors = ["#fbbf24", "#38bdf8", "#fb7185", "#34d399", "#c084fc", "#ffffff"];
+        const col = colors[Math.floor(Math.random() * colors.length)];
+        for (let i = 0; i < 34; i++) {
+          const ang = (Math.PI * 2 * i) / 34 + (Math.random() - 0.5) * 0.2;
+          const spd = 1.6 + Math.random() * 4.2;
+          sparks.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 1,
+            decay: 0.014 + Math.random() * 0.012,
+            color: col,
+            size: 2 + Math.random() * 2.2
+          });
+        }
+      }
+
+      function loop() {
+        if (ctx) {
+          ctx.clearRect(0, 0, w, h);
+          // Снежинки
+          ctx.fillStyle = "rgba(226, 232, 240, 0.55)";
+          for (let i = 0; i < flakes.length; i++) {
+            const f = flakes[i];
+            f.y += f.vy;
+            f.x += Math.sin(f.y * 0.015 + f.p) * 0.45;
+            if (f.y > h + 8) { f.y = -8; f.x = Math.random() * w; }
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // Искры салюта
+          for (let i = sparks.length - 1; i >= 0; i--) {
+            const s = sparks[i];
+            s.x += s.vx;
+            s.y += s.vy;
+            s.vy += 0.055;
+            s.vx *= 0.985;
+            s.life -= s.decay;
+            if (s.life <= 0) { sparks.splice(i, 1); continue; }
+            ctx.globalAlpha = Math.max(0, s.life);
+            ctx.fillStyle = s.color;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+        requestAnimationFrame(loop);
+      }
+
+      return {
+        init() {
+          canvas = document.getElementById("bgCanvas");
+          if (!canvas) return;
+          ctx = canvas.getContext("2d");
+          resize();
+          window.addEventListener("resize", resize);
+          for (let i = 0; i < 48; i++) {
+            flakes.push({
+              x: Math.random() * w,
+              y: Math.random() * h,
+              r: 1 + Math.random() * 2.1,
+              vy: 0.45 + Math.random() * 0.95,
+              p: Math.random() * Math.PI * 2
+            });
+          }
+          loop();
+        },
+        burst(x, y) {
+          spawnFirework(x != null ? x : w * (0.2 + Math.random() * 0.6), y != null ? y : h * (0.15 + Math.random() * 0.35));
+        }
+      };
+    })();
+
+    function triggerMatrixRain() {
+      const c = document.getElementById("matrixCanvas");
+      if (!c) return;
+      const ctx = c.getContext("2d");
+      c.width = window.innerWidth || 360;
+      c.height = window.innerHeight || 640;
+      c.classList.add("active");
+      const cols = Math.floor(c.width / 16);
+      const drops = Array(cols).fill(1);
+      const chars = "012027АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩ★";
+      let frames = 0;
+      const timer = setInterval(() => {
+        ctx.fillStyle = "rgba(2, 6, 23, 0.14)";
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.fillStyle = "#34d399";
+        ctx.font = "bold 14px monospace";
+        for (let i = 0; i < drops.length; i++) {
+          const txt = chars[Math.floor(Math.random() * chars.length)];
+          ctx.fillText(txt, i * 16, drops[i] * 16);
+          if (drops[i] * 16 > c.height && Math.random() > 0.96) drops[i] = 0;
+          drops[i]++;
+        }
+        frames++;
+        if (frames > 62) {
+          clearInterval(timer);
+          c.classList.remove("active");
+          setTimeout(() => ctx.clearRect(0, 0, c.width, c.height), 400);
+        }
+      }, 45);
+    }
+
+    function stopStageLoops() {
+      if (activeStageRaf) {
+        cancelAnimationFrame(activeStageRaf);
+        activeStageRaf = null;
+      }
+      SFX.stopRadio();
+    }
+
+    /* =========================================================================
+       8. МАРШРУТИЗАТОР ЭТАПОВ
+    ========================================================================= */
+    function goStage(stage) {
+      stopStageLoops();
+      clearIdleHelp();
+      STATE.stage = stage;
+      if (stage === "finale") {
+        STATE.completed = true;
+        STATE.elapsedSeconds = Math.max(STATE.elapsedSeconds, Math.floor((Date.now() - STATE.startTime) / 1000));
+      }
+      saveProgress();
+      updateHeaderAndProgress();
+      updateDevBarActive();
+
+      if (stage === "gatekeeper") renderGatekeeper();
+      else if (stage === "intro") renderIntro();
+      else if (stage === 1) renderStage1();
+      else if (stage === 2) renderStage2();
+      else if (stage === 3) renderStage3();
+      else if (stage === 4) renderStage4();
+      else if (stage === 5) renderStage5();
+      else if (stage === 6) renderStage6();
+      else if (stage === "finale") renderFinale();
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /* =========================================================================
+       9. GATEKEEPER (ЭКРАН ДЛЯ НЕЗНАКОМЦЕВ)
+    ========================================================================= */
+    function renderGatekeeper() {
+      const root = document.getElementById("stageRoot");
+      const idStr = STATE.tgUser.id ? `ID: ${STATE.tgUser.id}` : "Гость (вне списка Telegram)";
+      root.innerHTML = `
+        <section class="card" style="text-align:center;">
+          <div class="badge danger">🔒 ДОСТУП ОГРАНИЧЕН</div>
+          <h1 class="stage-title">Сигнал не опознан</h1>
+          <p class="stage-desc">
+            Протокол «Петля 31 декабря» настроен персонально под закрытый список агентов. Если у тебя есть резервный код доступа — введи его ниже.
+          </p>
+          <div class="radar-box"><canvas id="radarCanvas"></canvas></div>
+          <div style="font-family:var(--font-mono);font-size:12px;color:var(--muted);margin-bottom:14px;">
+            Обнаружено: <strong style="color:#f8fafc;">${escapeHtml(idStr)}</strong>
+          </div>
+          <div class="term-input-row">
+            <input type="text" class="cyber-input" id="gateCodeInput" placeholder="Код доступа (напр. DIMA2027)" autocomplete="off" />
+            <button type="button" class="btn btn-primary" id="gateCodeBtn" style="width:auto;padding:0 18px;">Войти</button>
+          </div>
+          <div id="gateErr" style="font-size:12px;color:#fda4af;min-height:18px;"></div>
+        </section>
+      `;
+
+      // Анимация радара
+      const rc = document.getElementById("radarCanvas");
+      if (rc) {
+        const rctx = rc.getContext("2d");
+        rc.width = 190;
+        rc.height = 190;
+        let angle = 0;
+        function drawRadar() {
+          rctx.fillStyle = "rgba(2, 6, 23, 0.25)";
+          rctx.fillRect(0, 0, 190, 190);
+          rctx.strokeStyle = "rgba(251, 113, 133, 0.35)";
+          rctx.lineWidth = 1;
+          [32, 62, 88].forEach(r => {
+            rctx.beginPath();
+            rctx.arc(95, 95, r, 0, Math.PI * 2);
+            rctx.stroke();
+          });
+          rctx.beginPath();
+          rctx.moveTo(95, 95);
+          rctx.lineTo(95 + Math.cos(angle) * 90, 95 + Math.sin(angle) * 90);
+          rctx.strokeStyle = "#fb7185";
+          rctx.lineWidth = 2.5;
+          rctx.stroke();
+          angle += 0.045;
+          activeStageRaf = requestAnimationFrame(drawRadar);
+        }
+        drawRadar();
+      }
+
+      const inp = document.getElementById("gateCodeInput");
+      const err = document.getElementById("gateErr");
+      function submitCode() {
+        const val = inp.value.trim().toUpperCase();
+        if (!val) return;
+        if (val === ADMIN_ID) {
+          STATE.isDevMode = true;
+          STATE.isStranger = false;
+          initDevBar();
+          loadProgress(STATE.activeKey);
+          applyTheme();
+          goStage("intro");
+          showToast("🛠️ Режим разработчика активирован!");
+          return;
+        }
+        const found = Object.values(PROFILES).find(p => String(p.fallbackCode || "").toUpperCase() === val);
+        if (found) {
+          STATE.isStranger = false;
+          STATE.activeKey = found.key;
+          loadProgress(found.key);
+          applyTheme();
+          SFX.sonar();
+          haptic("success");
+          showToast(`✓ Добро пожаловать, ${found.name}!`);
+          goStage(STATE.completed ? "finale" : "intro");
+        } else {
+          SFX.glitch();
+          haptic("error");
+          err.textContent = "Код не найден. Проверь раскладку и попробуй ещё раз.";
+        }
+      }
+      document.getElementById("gateCodeBtn").addEventListener("click", submitCode);
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") submitCode(); });
+    }
+
+    /* =========================================================================
+       10. ИНТРО
+    ========================================================================= */
+    function renderIntro() {
+      const p = getActiveProfile();
+      const root = document.getElementById("stageRoot");
+      root.innerHTML = `
+        <section class="card" style="text-align:center;">
+          <div class="badge">${escapeHtml(getLiveContextBadge())}</div>
+          <div class="big-clock glitch" id="introClock">23:59:59</div>
+          <h1 class="stage-title">Петля 31 декабря</h1>
+          <p class="stage-desc">${escapeHtml(p.introSubtitle)}</p>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;text-align:left;">
+            <div style="padding:10px 12px;border-radius:14px;background:rgba(2,6,23,0.65);border:1px solid var(--border);">
+              <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);">ЭТАПОВ</div>
+              <div style="font-size:14px;font-weight:800;color:#fff;margin-top:2px;">6 мини-миссий</div>
+            </div>
+            <div style="padding:10px 12px;border-radius:14px;background:rgba(2,6,23,0.65);border:1px solid var(--border);">
+              <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);">СЕКРЕТЫ</div>
+              <div style="font-size:14px;font-weight:800;color:#fde68a;margin-top:2px;">6 пасхалок 🥚</div>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="startQuestBtn">
+            🚀 Запустить протокол синхронизации
+          </button>
+          ${STATE.completed ? `<button type="button" class="btn btn-ghost btn-sm" id="backFinaleBtn" style="margin-top:8px;">✨ Вернуться к финалу 00:00:00</button>` : ""}
+        </section>
+      `;
+
+      document.getElementById("introClock").addEventListener("click", handleClockTap);
+      document.getElementById("startQuestBtn").addEventListener("click", () => {
+        SFX.unlock();
+        SFX.sonar();
+        haptic("medium");
+        if (!STATE.completed && STATE.elapsedSeconds === 0) STATE.startTime = Date.now();
+        goStage(1);
+      });
+      const bf = document.getElementById("backFinaleBtn");
+      if (bf) bf.addEventListener("click", () => goStage("finale"));
+    }
+
+    function handleClockTap() {
+      SFX.unlock();
+      SFX.click();
+      haptic("light");
+      clockTaps++;
+      if (clockTaps >= 5) {
+        unlockEgg("clock");
+        clockTaps = 0;
+      } else if (clockTaps === 3 && !STATE.foundEggs.includes("clock")) {
+        showToast("⏰ Часы странно тикают... постучи ещё пару раз!");
+      }
+    }
+
+    /* =========================================================================
+       11. ЭТАП 1 — ШРЕДЕР СТАРОГО ГОДА (ПОДДЕРЖКА 3+ КАРТОЧЕК И 3 СОПРОТИВЛЕНИЙ)
+    ========================================================================= */
+    function renderStage1() {
+      const p = getActiveProfile();
+      const cards = (Array.isArray(p.shredderCards) && p.shredderCards.length) ? p.shredderCards : DEFAULT_PROFILES.dima.shredderCards;
+      const stubbornMsgs = (Array.isArray(p.stubbornMessages) && p.stubbornMessages.length)
+        ? p.stubbornMessages
+        : ["⚠️ Эта карточка упирается! Смахни её ещё раз!"];
+
+      let idx = 0;
+      let stubbornHits = 0;
+
+      armIdleHelp(
+        `Смахни карточку влево/вправо или нажми кнопку «В шредер». Последняя карточка упрямая — она сопротивляется ${stubbornMsgs.length} раза!`,
+        () => {
+          closeChampagneHelp();
+          SFX.shred();
+          goStage(2);
+        }
+      );
+
+      const root = document.getElementById("stageRoot");
+      root.innerHTML = `
+        <section class="card">
+          <div class="badge">ЭТАП 1/6 · ШРЕДЕР 2026</div>
+          <h2 class="stage-title">Очистка буфера года</h2>
+          <p class="stage-desc">Смахни лишний груз уходящего года в шредер, чтобы освободить место для 2027-го (<span id="shredProgress">0/${cards.length}</span>).</p>
+
+          <div class="shred-arena" id="shredArena"></div>
+          <div class="shred-note" id="shredNote"></div>
+
+          <button type="button" class="btn btn-primary" id="shredBtn">🗑️ Отправить в шредер</button>
+        </section>
+      `;
+
+      const arena = document.getElementById("shredArena");
+      const noteEl = document.getElementById("shredNote");
+      const progEl = document.getElementById("shredProgress");
+
+      function drawCard() {
+        progEl.textContent = `${idx}/${cards.length}`;
+        if (idx >= cards.length) {
+          SFX.sonar();
+          haptic("success");
+          showToast("✓ Шредер завершил очистку 2026!");
+          setTimeout(() => goStage(2), 450);
+          return;
+        }
+
+        const isLast = idx === cards.length - 1;
+        const resistTag = isLast
+          ? (stubbornHits > 0 ? `⚠️ СОПРОТИВЛЕНИЕ ${stubbornHits}/${stubbornMsgs.length}` : "⚠️ УПРЯМЫЙ")
+          : "2026.TMP";
+
+        arena.innerHTML = `
+          <div id="activeShredCard" class="shred-card ${isLast && stubbornHits > 0 ? "stubborn-warn" : ""}">
+            <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10.5px;color:var(--muted);">
+              <span>ПРОЦЕСС #${idx + 1}</span>
+              <span id="shredTag">${resistTag}</span>
+            </div>
+            <div style="font-size:15.5px;font-weight:700;color:#f8fafc;line-height:1.42;">
+              ${escapeHtml(cards[idx])}
+            </div>
+            <div style="font-family:var(--font-mono);font-size:10.5px;color:var(--accent);">
+              ← Смахни в сторону или жми кнопку →
+            </div>
+          </div>
+        `;
+
+        const cardEl = document.getElementById("activeShredCard");
+        let startX = 0, curX = 0, dragging = false;
+
+        function onDown(clientX) {
+          dragging = true;
+          startX = clientX;
+          curX = 0;
+          cardEl.classList.add("dragging");
+        }
+        function onMove(clientX) {
+          if (!dragging) return;
+          curX = clientX - startX;
+          cardEl.style.transform = `translateX(${curX}px) rotate(${curX * 0.06}deg)`;
+        }
+        function onUp() {
+          if (!dragging) return;
+          dragging = false;
+          cardEl.classList.remove("dragging");
+          if (Math.abs(curX) > 68) {
+            attemptShred(curX > 0 ? "right" : "left");
+          } else {
+            cardEl.style.transform = "";
+          }
+        }
+
+        cardEl.addEventListener("pointerdown", e => {
+          SFX.unlock();
+          try { cardEl.setPointerCapture(e.pointerId); } catch (err) {}
+          onDown(e.clientX);
+        });
+        cardEl.addEventListener("pointermove", e => onMove(e.clientX));
+        cardEl.addEventListener("pointerup", onUp);
+        cardEl.addEventListener("pointercancel", onUp);
+      }
+
+      function attemptShred(dir) {
+        const cardEl = document.getElementById("activeShredCard");
+        const isLast = idx === cards.length - 1;
+
+        if (isLast && stubbornHits < stubbornMsgs.length) {
+          noteEl.textContent = stubbornMsgs[stubbornHits];
+          stubbornHits++;
+          SFX.glitch();
+          haptic("warning");
+          const tagEl = document.getElementById("shredTag");
+          if (tagEl) tagEl.textContent = `⚠️ СОПРОТИВЛЕНИЕ ${stubbornHits}/${stubbornMsgs.length}`;
+          if (cardEl) {
+            cardEl.style.transform = "";
+            cardEl.classList.add("stubborn-warn", "shake");
+            setTimeout(() => cardEl.classList.remove("shake"), 380);
+          }
+          return;
+        }
+
+        SFX.shred();
+        haptic("medium");
+        noteEl.textContent = "";
+        if (cardEl) {
+          cardEl.classList.add(dir === "right" ? "fly-right" : "fly-left");
+        }
+        idx++;
+        setTimeout(drawCard, 250);
+      }
+
+      document.getElementById("shredBtn").addEventListener("click", () => {
+        SFX.unlock();
+        attemptShred(idx % 2 === 0 ? "right" : "left");
+      });
+
+      drawCard();
+    }
+
+    /* =========================================================================
+       12. ЭТАП 2 — УФ-СКАНЕР
+    ========================================================================= */
+    function renderStage2() {
+      const p = getActiveProfile();
+      let clueFound = false;
+
+      armIdleHelp(
+        `Поводи пальцем или мышкой по нижней части тёмного документа, чтобы проявить частоту (${p.uvClue}). А в самом правом нижнем углу спрятана пасхалка!`,
+        () => {
+          closeChampagneHelp();
+          goStage(3);
+        }
+      );
+
+      const root = document.getElementById("stageRoot");
+      root.innerHTML = `
+        <section class="card">
+          <div class="badge">ЭТАП 2/6 · УФ-СКАНЕР</div>
+          <h2 class="stage-title">Проявка секретного бланка</h2>
+          <p class="stage-desc">Води пальцем (или курсором) по документу — ультрафиолетовый луч проявит скрытую радиочастоту.</p>
+
+          <div class="uv-pad" id="uvPad">
+            <div class="uv-base">${escapeHtml(p.uvDocText)}</div>
+            <div class="uv-hidden-layer" id="uvLayer">
+              <div class="uv-clue-box" id="uvClueBox">✦ ${escapeHtml(p.uvClue)} ✦</div>
+              <div class="uv-secret-corner" id="uvCorner">🥚 ${escapeHtml(p.uvSecretNote)}</div>
+            </div>
+          </div>
+
+          <div id="uvStatus" style="font-family:var(--font-mono);font-size:12px;color:var(--muted);text-align:center;margin-bottom:12px;">
+            🔦 Проведи лучом по бланку, чтобы найти частоту...
+          </div>
+
+          <button type="button" class="btn btn-primary" id="uvNextBtn" disabled>
+            📡 Запомнил(а) частоту → к калибровке
+          </button>
+        </section>
+      `;
+
+      const pad = document.getElementById("uvPad");
+      const layer = document.getElementById("uvLayer");
+      const statusEl = document.getElementById("uvStatus");
+      const nextBtn = document.getElementById("uvNextBtn");
+
+      function updateLight(clientX, clientY) {
+        const rect = pad.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        layer.style.setProperty("--ux", `${x}px`);
+        layer.style.setProperty("--uy", `${y}px`);
+
+        // Проверка попадания в зону главной подсказки
+        if (!clueFound && y > rect.height * 0.45 && y < rect.height * 0.85 && x > rect.width * 0.15 && x < rect.width * 0.85) {
+          clueFound = true;
+          SFX.sonar();
+          haptic("success");
+          statusEl.innerHTML = `<span style="color:#6ee7b7;">✓ Проявлено: ${escapeHtml(p.uvClue)}</span>`;
+          nextBtn.disabled = false;
+        }
+
+        // Проверка попадания в правый нижний угол (Пасхалка #2)
+        if (x > rect.width * 0.68 && y > rect.height * 0.76) {
+          unlockEgg("uv");
+        }
+      }
+
+      pad.addEventListener("pointerdown", e => {
+        SFX.unlock();
+        try { pad.setPointerCapture(e.pointerId); } catch (err) {}
+        updateLight(e.clientX, e.clientY);
+      });
+      pad.addEventListener("pointermove", e => {
+        if (e.buttons > 0 || e.pointerType === "mouse") updateLight(e.clientX, e.clientY);
+      });
+
+      nextBtn.addEventListener("click", () => {
+        SFX.click();
+        haptic("light");
+        goStage(3);
+      });
+    }
+
+    /* =========================================================================
+       13. ЭТАП 3 — КАЛИБРОВКА НА ЖИВОМ ОСЦИЛЛОГРАФЕ
+    ========================================================================= */
+    function renderStage3() {
+      const p = getActiveProfile();
+      const cal = (Array.isArray(p.calibration) && p.calibration.length) ? p.calibration : DEFAULT_PROFILES.dima.calibration;
+      const vals = cal.map(c => Number(c.initial) || 25);
+      let locked = false;
+
+      armIdleHelp(
+        "Сдвинь все 3 ползунка внутрь зелёных зон на шкалах — когда волна на осциллографе совпадёт с пунктирной, этап откроется!",
+        () => {
+          closeChampagneHelp();
+          cal.forEach((c, i) => { vals[i] = c.target; });
+          SFX.sonar();
+          goStage(4);
+        }
+      );
+
+      const root = document.getElementById("stageRoot");
+      root.innerHTML = `
+        <section class="card">
+          <div class="badge">ЭТАП 3/6 · ОСЦИЛЛОГРАФ</div>
+          <h2 class="stage-title">Калибровка хроно-ядра</h2>
+          <p class="stage-desc">Выведи все 3 параметра в зелёные зоны, чтобы совместить рабочую волну с эталонной.</p>
+
+          <div class="osc-wrap"><canvas id="oscCanvas"></canvas></div>
+
+          <div class="slider-group" id="sliderGroup">
+            ${cal.map((c, i) => {
+              const tol = Number(c.tolerance) || 9;
+              const left = Math.max(0, c.target - tol);
+              const width = Math.min(100 - left, tol * 2);
+              return `
+                <div class="slider-item">
+                  <div class="slider-head">
+                    <span>${escapeHtml(c.label)}</span>
+                    <span class="slider-val" id="calVal${i}">${vals[i]}%</span>
+                  </div>
+                  <div class="range-wrap">
+                    <div class="target-zone" style="left:${left}%;width:${width}%;"></div>
+                    <input type="range" class="cyber-range" min="0" max="100" value="${vals[i]}" data-idx="${i}" />
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+
+          <button type="button" class="btn btn-primary" id="calNextBtn" disabled>
+            📻 Резонанс пойман → к радиоперехвату
+          </button>
+        </section>
+      `;
+
+      const nextBtn = document.getElementById("calNextBtn");
+
+      function checkLock() {
+        let okCount = 0;
+        cal.forEach((c, i) => {
+          const tol = Number(c.tolerance) || 9;
+          const isOk = Math.abs(vals[i] - c.target) <= tol;
+          if (isOk) okCount++;
+          const vEl = document.getElementById(`calVal${i}`);
+          if (vEl) {
+            vEl.textContent = isOk ? `${vals[i]}% ✓` : `${vals[i]}%`;
+            vEl.classList.toggle("ok", isOk);
+          }
+        });
+        const allOk = okCount === cal.length;
+        if (allOk && !locked) {
+          locked = true;
+          SFX.sonar();
+          haptic("success");
+          showToast("✓ Фазовый резонанс достигнут!");
+        } else if (!allOk) {
+          locked = false;
+        }
+        nextBtn.disabled = !allOk;
+      }
+
+      document.querySelectorAll("#sliderGroup input[type='range']").forEach(inp => {
+        inp.addEventListener("input", e => {
+          SFX.unlock();
+          const i = Number(e.target.dataset.idx);
+          vals[i] = Number(e.target.value);
+          checkLock();
+        });
+      });
+
+      nextBtn.addEventListener("click", () => {
+        SFX.click();
+        haptic("light");
+        goStage(4);
+      });
+
+      // Анимация осциллографа
+      const oc = document.getElementById("oscCanvas");
+      if (oc) {
+        const octx = oc.getContext("2d");
+        let phase = 0;
+        function drawOsc() {
+          const rect = oc.getBoundingClientRect();
+          const w = Math.max(240, Math.floor(rect.width || 320));
+          const h = Math.max(120, Math.floor(rect.height || 146));
+          if (oc.width !== w || oc.height !== h) { oc.width = w; oc.height = h; }
+
+          octx.fillStyle = "#030712";
+          octx.fillRect(0, 0, w, h);
+
+          // Сетка
+          octx.strokeStyle = "rgba(148, 163, 184, 0.1)";
+          octx.lineWidth = 1;
+          for (let gx = 0; gx < w; gx += 32) { octx.beginPath(); octx.moveTo(gx, 0); octx.lineTo(gx, h); octx.stroke(); }
+          for (let gy = 0; gy < h; gy += 28) { octx.beginPath(); octx.moveTo(0, gy); octx.lineTo(w, gy); octx.stroke(); }
+
+          const tFreq = 0.02 + (cal[0].target / 100) * 0.04;
+          const tAmp = 16 + (cal[1].target / 100) * 34;
+          const tOff = (cal[2].target - 50) * 0.25;
+
+          const uFreq = 0.02 + (vals[0] / 100) * 0.04;
+          const uAmp = 16 + (vals[1] / 100) * 34;
+          const uOff = (vals[2] - 50) * 0.25;
+
+          // Эталонная волна
+          octx.save();
+          octx.setLineDash([6, 5]);
+          octx.strokeStyle = "rgba(52, 211, 153, 0.55)";
+          octx.lineWidth = 2;
+          octx.beginPath();
+          for (let x = 0; x <= w; x += 3) {
+            const y = h / 2 + tOff + Math.sin(x * tFreq + phase) * tAmp;
+            if (x === 0) octx.moveTo(x, y); else octx.lineTo(x, y);
+          }
+          octx.stroke();
+          octx.restore();
+
+          // Волна пользователя
+          octx.strokeStyle = locked ? "#34d399" : (p.accent || "#38bdf8");
+          octx.lineWidth = 2.8;
+          octx.beginPath();
+          for (let x = 0; x <= w; x += 3) {
+            const y = h / 2 + uOff + Math.sin(x * uFreq + phase) * uAmp;
+            if (x === 0) octx.moveTo(x, y); else octx.lineTo(x, y);
+          }
+          octx.stroke();
+
+          phase += 0.07;
+          activeStageRaf = requestAnimationFrame(drawOsc);
+        }
+        drawOsc();
+      }
+      checkLock();
+    }
+
+    /* =========================================================================
+       14. ЭТАП 4 — РАДИОПЕРЕХВАТ
+    ========================================================================= */
+    function renderStage4() {
+      const p = getActiveProfile();
+      const signals = (Array.isArray(p.radioSignals) && p.radioSignals.length) ? p.radioSignals : DEFAULT_PROFILES.dima.radioSignals;
+      const foundSet = new Set();
+      let ghostFound = false;
+      let currentFreq = 95.0;
+
+      const mainSig = signals[signals.length - 1];
+      armIdleHelp(
+        `Главная частота из УФ-бланка — ${mainSig.freq.toFixed(1)} MHz (остальные две: ${signals.slice(0, -1).map(s => s.freq.toFixed(1)).join(" и ")} MHz). А на 99.9 MHz спрятана призрачная волна!`,
+        () => {
+          closeChampagneHelp();
+          currentFreq = mainSig.freq;
+          foundSet.add(signals.length - 1);
+          updateRadioUI();
+          SFX.sonar();
+          goStage(5);
+        }
+      );
+
+      const root = document.getElementById("stageRoot");
+      root.innerHTML = `
+        <section class="card">
+          <div class="badge">ЭТАП 4/6 · РАДИОПЕРЕХВАТ</div>
+          <h2 class="stage-title">Ночной эфир 2027</h2>
+          <p class="stage-desc">Крути настройку, чтобы перехватить сигналы из будущего — особенно главную волну с бланка УФ-сканера.</p>
+
+          <div class="radio-display">
+            <div class="radio-freq-row">
+              <div class="radio-freq-num"><span id="radioFreqTxt">95.0</span> <span style="font-size:14px;color:var(--muted);">MHz</span></div>
+              <div class="radio-signal-pill" id="radioStatusPill">ПОМЕХИ</div>
+            </div>
+            <canvas id="radioCanvas"></canvas>
+            <div id="radioLiveMsg" style="font-family:var(--font-mono);font-size:11.5px;color:#cbd5e1;min-height:34px;line-height:1.45;">
+              ~ белый шум ~ Попробуй настроиться на частоту из УФ-сканера...
+            </div>
+          </div>
+
+          <div class="radio-controls">
+            <button type="button" class="step-btn" id="freqMinus">−.1</button>
+            <input type="range" class="cyber-range" id="radioSlider" min="880" max="1080" step="1" value="950" />
+            <button type="button" class="step-btn" id="freqPlus">+.1</button>
+          </div>
+
+          <div class="radio-log" id="radioLog"></div>
+
+          <button type="button" class="btn btn-primary" id="radioNextBtn" disabled>
+            💻 Код перехвачен → в Хроно-терминал
+          </button>
+        </section>
+      `;
+
+      const freqTxt = document.getElementById("radioFreqTxt");
+      const pill = document.getElementById("radioStatusPill");
+      const liveMsg = document.getElementById("radioLiveMsg");
+      const slider = document.getElementById("radioSlider");
+      const logEl = document.getElementById("radioLog");
+      const nextBtn = document.getElementById("radioNextBtn");
+
+      let clarity = 0;
+
+      function renderLog() {
+        let html = signals.map((s, idx) => {
+          const isHit = foundSet.has(idx);
+          return `
+            <div class="radio-item ${isHit ? "found" : ""}">
+              <div style="font-family:var(--font-mono);font-size:10.5px;color:${isHit ? "#6ee7b7" : "var(--muted)"};margin-bottom:3px;">
+                ${isHit ? `✓ ПЕРЕХВАТ #${idx + 1} · ${s.freq.toFixed(1)} MHz` : `🔒 СИГНАЛ #${idx + 1} · НЕ ПОЙМАН`}
+              </div>
+              <div>${isHit ? escapeHtml(s.text) : "Настрой волну, чтобы расшифровать передачу..."}</div>
+            </div>
+          `;
+        }).join("");
+
+        if (ghostFound) {
+          html += `
+            <div class="radio-item ghost-found">
+              <div style="font-family:var(--font-mono);font-size:10.5px;color:#fde68a;margin-bottom:3px;">🥚 ПРИЗРАЧНАЯ ВОЛНА · 99.9 MHz</div>
+              <div>${escapeHtml(p.radioGhostText)}</div>
+            </div>
+          `;
+        }
+        logEl.innerHTML = html;
+      }
+
+      function updateRadioUI() {
+        freqTxt.textContent = currentFreq.toFixed(1);
+        slider.value = String(Math.round(currentFreq * 10));
+
+        let minDist = 99;
+        let hitIdx = -1;
+        signals.forEach((s, i) => {
+          const d = Math.abs(currentFreq - s.freq);
+          if (d < minDist) { minDist = d; hitIdx = i; }
+        });
+
+        const ghostDist = Math.abs(currentFreq - 99.9);
+        if (ghostDist <= 0.25) {
+          clarity = 1;
+          pill.className = "radio-signal-pill ghost";
+          pill.textContent = "ПРИЗРАЧНЫЙ";
+          liveMsg.textContent = p.radioGhostText;
+          SFX.setRadioNoise(0.05);
+          if (!ghostFound) {
+            ghostFound = true;
+            unlockEgg("radio");
+            renderLog();
+          }
+          return;
+        }
+
+        if (minDist <= 0.25 && hitIdx !== -1) {
+          clarity = 1;
+          pill.className = "radio-signal-pill locked";
+          pill.textContent = "СИГНАЛ 100%";
+          liveMsg.textContent = signals[hitIdx].text;
+          SFX.setRadioNoise(0.04);
+          if (!foundSet.has(hitIdx)) {
+            foundSet.add(hitIdx);
+            SFX.sonar();
+            haptic("success");
+            renderLog();
+          }
+          if (foundSet.has(signals.length - 1)) {
+            nextBtn.disabled = false;
+          }
+        } else {
+          clarity = Math.max(0, 1 - Math.min(minDist, ghostDist) / 2.2);
+          pill.className = "radio-signal-pill";
+          pill.textContent = clarity > 0.45 ? "БЛИЗКО..." : "ПОМЕХИ";
+          liveMsg.textContent = clarity > 0.45
+            ? "··· сквозь помехи пробивается голос ··· подкрути точнее!"
+            : "~ белый шум ~ Ищи частоты (подсказка была на УФ-бланке)";
+          SFX.setRadioNoise(1 - clarity * 0.7);
+        }
+      }
+
+      function setFreq(f) {
+        SFX.unlock();
+        SFX.startRadio();
+        currentFreq = Math.min(108.0, Math.max(88.0, Math.round(f * 10) / 10));
+        updateRadioUI();
+      }
+
+      slider.addEventListener("input", e => setFreq(Number(e.target.value) / 10));
+      document.getElementById("freqMinus").addEventListener("click", () => { SFX.click(); setFreq(currentFreq - 0.1); });
+      document.getElementById("freqPlus").addEventListener("click", () => { SFX.click(); setFreq(currentFreq + 0.1); });
+
+      nextBtn.addEventListener("click", () => {
+        SFX.stopRadio();
+        SFX.click();
+        haptic("light");
+        goStage(5);
+      });
+
+      // Живой график волны радио
+      const rc = document.getElementById("radioCanvas");
+      if (rc) {
+        const rctx = rc.getContext("2d");
+        let t = 0;
+        function drawWave() {
+          const rect = rc.getBoundingClientRect();
+          const w = Math.max(220, Math.floor(rect.width || 300));
+          const h = 56;
+          if (rc.width !== w || rc.height !== h) { rc.width = w; rc.height = h; }
+          rctx.fillStyle = "#030712";
+          rctx.fillRect(0, 0, w, h);
+          rctx.strokeStyle = clarity > 0.9 ? "#34d399" : (p.accent || "#38bdf8");
+          rctx.lineWidth = 2;
+          rctx.beginPath();
+          for (let x = 0; x <= w; x += 3) {
+            const noise = (1 - clarity) * (Math.random() - 0.5) * 26;
+            const sine = Math.sin(x * 0.06 + t) * (6 + clarity * 14);
+            const y = h / 2 + sine + noise;
+            if (x === 0) rctx.moveTo(x, y); else rctx.lineTo(x, y);
+          }
+          rctx.stroke();
+          t += 0.18;
+          activeStageRaf = requestAnimationFrame(drawWave);
+        }
+        drawWave();
+      }
+
+      renderLog();
+      updateRadioUI();
+    }
+
+    /* =========================================================================
+       15. ЭТАП 5 — ХРОНО-ТЕРМИНАЛ
+    ========================================================================= */
+    function renderStage5() {
+      const p = getActiveProfile();
+      const codeword = String(p.terminalCodeword || "2027").trim().toLowerCase();
+      const aliases = Array.isArray(p.terminalAliases)
+        ? p.terminalAliases.map(a => String(a || "").trim().toLowerCase()).filter(Boolean)
+        : [];
+      const customCmds = (p.terminalCommands && typeof p.terminalCommands === "object") ? p.terminalCommands : {};
+      let fails = 0;
+
+      armIdleHelp(
+        `Подсказка к паролю: ${p.terminalHint} (секрет: попробуй ввести help, coffee, matrix, sudo или olivier!)`,
+        () => {
+          closeChampagneHelp();
+          const inp = document.getElementById("termInput");
+          if (inp) {
+            inp.value = codeword;
+            document.getElementById("termSendBtn").click();
+          }
+        }
+      );
+
+      const root = document.getElementById("stageRoot");
+      root.innerHTML = `
+        <section class="card">
+          <div class="badge">ЭТАП 5/6 · ХРОНО-ТЕРМИНАЛ</div>
+          <h2 class="stage-title">Авторизация перехода</h2>
+          <p class="stage-desc">Введи кодовое слово из главного радиоэфира. Подсказка: ${escapeHtml(p.terminalHint)}</p>
+
+          <div class="term-box" id="termBox"></div>
+
+          <div class="term-input-row">
+            <input type="text" class="cyber-input" id="termInput" placeholder="Введи пароль или команду..." autocomplete="off" />
+            <button type="button" class="btn btn-primary" id="termSendBtn" style="width:auto;padding:0 18px;">↵</button>
+          </div>
+
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-ghost btn-sm" id="termHelpCmdBtn">help</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="termHintBtn">💡 Подсказка</button>
+          </div>
+        </section>
+      `;
+
+      const box = document.getElementById("termBox");
+      const input = document.getElementById("termInput");
+
+      function addLine(text, cls = "") {
+        const div = document.createElement("div");
+        div.className = "term-line " + cls;
+        div.textContent = text;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      addLine(p.terminalWelcome || "CHRONO-TERM v4.1 // Введи ключ доступа (или help):", "sys");
+
+      function execCommand() {
+        SFX.unlock();
+        const raw = input.value.trim();
+        if (!raw) return;
+        const cmd = raw.toLowerCase();
+        input.value = "";
+        addLine(`> ${raw}`);
+        SFX.keyBeep();
+
+        if (cmd === codeword || aliases.includes(cmd)) {
+          addLine("✓ ДОСТУП РАЗРЕШЁН! Загружаю модуль реактора 2027...", "gold");
+          SFX.sonar();
+          haptic("success");
+          setTimeout(() => goStage(6), 750);
+          return;
+        }
+
+        if (cmd === "help") {
+          addLine("Команды: help, coffee, matrix, sudo, olivier — а для прохода введи пароль из радио!", "sys");
+          unlockEgg("hacker");
+          return;
+        }
+        if (cmd === "coffee") {
+          addLine(customCmds.coffee || "☕ Завариваю виртуальный двойной эспрессо без тревожности… Готово!", "gold");
+          unlockEgg("hacker");
+          return;
+        }
+        if (cmd === "matrix") {
+          addLine(customCmds.matrix || "🟩 Выбрана красная таблетка. Перезапуск цифрового дождя...", "gold");
+          triggerMatrixRain();
+          unlockEgg("hacker");
+          return;
+        }
+        if (cmd === "sudo") {
+          addLine(customCmds.sudo || "⚡ Хорошая попытка! Но права root на 2027 год откроются только на 6-м этапе 😉", "gold");
+          unlockEgg("hacker");
+          return;
+        }
+        if (cmd === "olivier") {
+          addLine(customCmds.olivier || "🥗 Стратегический запас оливье подтверждён: хватит до 3 января!", "gold");
+          unlockEgg("hacker");
+          return;
+        }
+        if (customCmds[cmd]) {
+          addLine(customCmds[cmd], "gold");
+          unlockEgg("hacker");
+          return;
+        }
+
+        fails++;
+        SFX.glitch();
+        haptic("error");
+        addLine(`✕ Неверный ключ «${raw}». Попробуй ещё раз или введи help.`, "err");
+        if (fails >= 3) triggerChampagneNow();
+      }
+
+      document.getElementById("termSendBtn").addEventListener("click", execCommand);
+      input.addEventListener("keydown", e => { if (e.key === "Enter") execCommand(); });
+      document.getElementById("termHelpCmdBtn").addEventListener("click", () => {
+        input.value = "help";
+        execCommand();
+      });
+      document.getElementById("termHintBtn").addEventListener("click", () => {
+        SFX.click();
+        addLine(`💡 Подсказка: ${p.terminalHint}`, "sys");
+      });
+    }
+
+    /* =========================================================================
+       16. ЭТАП 6 — РЕАКТОР ПЕРЕХОДА (УДЕРЖАНИЕ 2.2 СЕК)
+    ========================================================================= */
+    function renderStage6() {
+      const p = getActiveProfile();
+      armIdleHelp(
+        "Просто зажми круглую кнопку реактора пальцем (или левой кнопкой мыши) и держи 2 секунды до 100%!",
+        () => {
+          closeChampagneHelp();
+          SFX.fanfare();
+          goStage("finale");
+        }
+      );
+
+      const root = document.getElementById("stageRoot");
+      root.innerHTML = `
+        <section class="card" style="text-align:center;">
+          <div class="badge gold">ЭТАП 6/6 · ФИНАЛЬНЫЙ ИМПУЛЬС</div>
+          <h2 class="stage-title">Прорыв к 00:00:00</h2>
+          <p class="stage-desc">${escapeHtml(p.reactorDesc || "Все системы выровнены. Удерживай кнопку реактора, чтобы разорвать петлю 31 декабря!")}</p>
+
+          <div class="reactor-wrap">
+            <button type="button" class="reactor-btn" id="reactorBtn">
+              <svg class="reactor-svg" viewBox="0 0 208 208">
+                <circle cx="104" cy="104" r="96" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="8" />
+                <circle id="reactorArc" cx="104" cy="104" r="96" fill="none" stroke="var(--gold)" stroke-width="8" stroke-linecap="round" stroke-dasharray="603" stroke-dashoffset="603" />
+              </svg>
+              <span class="reactor-label">${escapeHtml(p.reactorLabel || "УДЕРЖИВАЙ ДЛЯ ЗАПУСКА 2027")}</span>
+              <span class="reactor-pct" id="reactorPct">0%</span>
+            </button>
+          </div>
+        </section>
+      `;
+
+      const btn = document.getElementById("reactorBtn");
+      const arc = document.getElementById("reactorArc");
+      const pctEl = document.getElementById("reactorPct");
+
+      const HOLD_MS = 2200;
+      let holding = false;
+      let startTs = 0;
+      let lastTickStep = -1;
+      let done = false;
+
+      function step(ts) {
+        if (!holding || done) return;
+        const pct = Math.min(100, ((ts - startTs) / HOLD_MS) * 100);
+        pctEl.textContent = `${Math.floor(pct)}%`;
+        arc.style.strokeDashoffset = String(603 - (603 * pct) / 100);
+
+        const tickStep = Math.floor(pct / 12);
+        if (tickStep > lastTickStep) {
+          lastTickStep = tickStep;
+          SFX.reactorTick(pct);
+          haptic(pct > 70 ? "heavy" : "light");
+        }
+
+        if (pct >= 100) {
+          done = true;
+          holding = false;
+          SFX.fanfare();
+          haptic("success");
+          BG.burst();
+          setTimeout(() => BG.burst(), 240);
+          setTimeout(() => goStage("finale"), 420);
+          return;
+        }
+        activeStageRaf = requestAnimationFrame(step);
+      }
+
+      function startHold(e) {
+        e.preventDefault();
+        if (done) return;
+        SFX.unlock();
+        holding = true;
+        startTs = performance.now();
+        lastTickStep = -1;
+        btn.classList.add("holding");
+        activeStageRaf = requestAnimationFrame(step);
+      }
+
+      function cancelHold() {
+        if (!holding || done) return;
+        holding = false;
+        btn.classList.remove("holding");
+        if (activeStageRaf) cancelAnimationFrame(activeStageRaf);
+        pctEl.textContent = "0%";
+        arc.style.strokeDashoffset = "603";
+      }
+
+      btn.addEventListener("pointerdown", startHold);
+      btn.addEventListener("pointerup", cancelHold);
+      btn.addEventListener("pointerleave", cancelHold);
+      btn.addEventListener("pointercancel", cancelHold);
+    }
+
+    /* =========================================================================
+       17. ФИНАЛ (00:00:00), БОНУСЫ, 100% КОНЦОВКА, PNG-ОТКРЫТКА И ОТВЕТ В TG
+    ========================================================================= */
+    function renderFinale() {
+      const p = getActiveProfile();
+      const isGolden = STATE.foundEggs.length >= 6;
+      const perks = (Array.isArray(p.perks) && p.perks.length) ? p.perks : ["✨ Год удачи"];
+      if (!STATE.selectedPerk || !perks.includes(STATE.selectedPerk)) {
+        STATE.selectedPerk = perks[0];
+        saveProgress();
+      }
+
+      BG.burst();
+      setTimeout(() => BG.burst(), 380);
+
+      const root = document.getElementById("stageRoot");
+      root.innerHTML = `
+        <section class="card ${isGolden ? "golden-card" : ""}" style="text-align:center;">
+          <div class="badge gold">🎆 00:00:00 · ПЕТЛЯ РАЗОРВАНА</div>
+          <h1 class="stage-title">${escapeHtml(p.finaleTitle)}</h1>
+          <div style="text-align:left;font-size:14px;line-height:1.6;color:#e2e8f0;display:flex;flex-direction:column;gap:10px;margin:14px 0 16px;">
+            ${(p.finaleParagraphs || []).map(par => `<p style="margin:0;">${escapeHtml(par)}</p>`).join("")}
+          </div>
+
+          <div style="font-family:var(--font-mono);font-size:11px;color:var(--gold);text-align:left;margin-bottom:4px;">
+            🎁 ВЫБЕРИ ГЛАВНЫЙ БОНУС НА 2027 ГОД:
+          </div>
+          <div class="perk-list" id="perkList">
+            ${perks.map(pk => `
+              <button type="button" class="perk-btn ${STATE.selectedPerk === pk ? "selected" : ""}" data-perk="${escapeHtml(pk)}">
+                ${escapeHtml(pk)}
+              </button>
+            `).join("")}
+          </div>
+
+          <div style="display:flex;justify-content:center;gap:14px;font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin-bottom:14px;">
+            <span>⏱️ ${formatDuration(STATE.elapsedSeconds)}</span>
+            <span>•</span>
+            <span>🥚 Пасхалки: ${STATE.foundEggs.length}/6</span>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button type="button" class="btn btn-gold" id="makePngBtn">
+              🖼️ ${isGolden ? "Собрать Золотую открытку (PNG)" : "Собрать открытку 2027 (PNG)"}
+            </button>
+            <a class="btn btn-primary" id="tgReplyBtn" target="_blank" rel="noopener">
+              ✈️ Отправить ответ в Telegram
+            </a>
+          </div>
+
+          <p style="margin:12px 0 0;font-size:11.5px;color:var(--muted);">
+            ✨ Нажимай на тёмный фон вокруг карточки, чтобы запускать салюты!
+          </p>
+        </section>
+
+        ${isGolden ? `
+          <section class="card golden-card" style="text-align:center;">
+            <div class="badge gold">🏆 GOLDEN EDITION · 6/6</div>
+            <h3 style="margin:0 0 8px;font-size:16px;font-weight:800;color:#fde68a;">${escapeHtml(p.secretTitle)}</h3>
+            <p style="margin:0;font-size:13.5px;line-height:1.55;color:#fef3c7;">${escapeHtml(p.secretText)}</p>
+          </section>
+        ` : `
+          <section class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <span style="font-size:13px;font-weight:700;color:#fde68a;">🥚 Архив этапов (дособрать 6/6)</span>
+              <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">${STATE.foundEggs.length}/6</span>
+            </div>
+            <p style="margin:0;font-size:12px;color:var(--muted);line-height:1.45;">
+              Хочешь открыть секретную Золотую концовку? Загляни в любой этап (прогресс финала не потеряется):
+            </p>
+            <div class="archive-strip">
+              <button type="button" class="archive-pill" data-arch="intro">Интро</button>
+              <button type="button" class="archive-pill" data-arch="1">1. Шредер</button>
+              <button type="button" class="archive-pill" data-arch="2">2. УФ</button>
+              <button type="button" class="archive-pill" data-arch="3">3. Калибр.</button>
+              <button type="button" class="archive-pill" data-arch="4">4. Радио</button>
+              <button type="button" class="archive-pill" data-arch="5">5. Терминал</button>
+              <button type="button" class="archive-pill" data-arch="6">6. Реактор</button>
+            </div>
+          </section>
+        `}
+
+        <div style="text-align:center;">
+          <button type="button" class="btn btn-ghost btn-sm" id="replaySelfBtn" style="width:auto;padding:9px 14px;font-size:12px;color:var(--muted);">
+            🔄 Пройти квест заново
+          </button>
+        </div>
+      `;
+
+      function updateReplyHref() {
+        const replyUser = String(p.replyUsername || "SKVernij").replace(/^@/, "");
+        const txt = `С Новым 2027 годом! 🎆 Я прошёл(а) «Петлю 31 декабря» за ${formatDuration(STATE.elapsedSeconds)}! Выбрал(а) бонус: ${STATE.selectedPerk}. Найдено пасхалок: ${STATE.foundEggs.length}/6${STATE.foundEggs.length >= 6 ? " (GOLDEN 100% 🏆)" : ""}`;
+        const link = `https://t.me/${encodeURIComponent(replyUser)}?text=${encodeURIComponent(txt)}`;
+        const btn = document.getElementById("tgReplyBtn");
+        if (btn) btn.href = link;
+      }
+
+      document.querySelectorAll("#perkList .perk-btn").forEach(b => {
+        b.addEventListener("click", () => {
+          SFX.click();
+          haptic("selection");
+          STATE.selectedPerk = b.dataset.perk;
+          saveProgress();
+          document.querySelectorAll("#perkList .perk-btn").forEach(x => x.classList.toggle("selected", x === b));
+          updateReplyHref();
+        });
+      });
+
+      document.querySelectorAll("[data-arch]").forEach(b => {
+        b.addEventListener("click", () => {
+          SFX.click();
+          const v = b.dataset.arch;
+          goStage(v === "intro" ? "intro" : Number(v));
+        });
+      });
+
+      document.getElementById("makePngBtn").addEventListener("click", () => {
+        SFX.sonar();
+        haptic("medium");
+        generatePngCard();
+      });
+
+      document.getElementById("replaySelfBtn").addEventListener("click", () => {
+        SafeStorage.remove(progressKey(STATE.activeKey));
+        loadProgress(STATE.activeKey);
+        showToast("🔄 Прогресс сброшен — погнали заново!");
+        goStage("intro");
+      });
+
+      updateReplyHref();
+    }
+
+    /* =========================================================================
+       18. ГЕНЕРАТОР ВЕРТИКАЛЬНОЙ PNG-ОТКРЫТКИ (1080×1350)
+    ========================================================================= */
+    function generatePngCard() {
+      const p = getActiveProfile();
+      const isGolden = STATE.foundEggs.length >= 6;
+      const c = document.createElement("canvas");
+      c.width = 1080;
+      c.height = 1350;
+      const ctx = c.getContext("2d");
+
+      // Фон
+      const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
+      if (isGolden) {
+        grad.addColorStop(0, "#1c1506");
+        grad.addColorStop(0.5, "#0f172a");
+        grad.addColorStop(1, "#1e1304");
+      } else {
+        grad.addColorStop(0, "#070b14");
+        grad.addColorStop(0.5, "#0f172a");
+        grad.addColorStop(1, "#050912");
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1080, 1350);
+
+      // Звёзды
+      for (let i = 0; i < 85; i++) {
+        ctx.fillStyle = isGolden ? "rgba(251, 191, 36, 0.35)" : "rgba(226, 232, 240, 0.25)";
+        ctx.beginPath();
+        ctx.arc(Math.random() * 1080, Math.random() * 1350, 1.5 + Math.random() * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Внешняя рамка
+      ctx.strokeStyle = isGolden ? "#fbbf24" : (p.accent || "#38bdf8");
+      ctx.lineWidth = isGolden ? 8 : 5;
+      ctx.strokeRect(42, 42, 996, 1266);
+
+      ctx.textAlign = "center";
+
+      // Верхний бейдж
+      ctx.fillStyle = isGolden ? "#fbbf24" : (p.accent || "#38bdf8");
+      ctx.font = "bold 28px monospace";
+      ctx.fillText(p.pngBadge || `${p.name.toUpperCase()} // 2027`, 540, 130);
+
+      // Часы 00:00:00
+      ctx.fillStyle = isGolden ? "#fde68a" : "#ffffff";
+      ctx.font = "bold 124px monospace";
+      ctx.fillText("00:00:00", 540, 290);
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "bold 24px monospace";
+      ctx.fillText(isGolden ? "★ GOLDEN EDITION · ПЕТЛЯ 31 ДЕКАБРЯ ПРОЙДЕНА ★" : "ПРОТОКОЛ «ПЕТЛЯ 31 ДЕКАБРЯ» ЗАВЕРШЁН", 540, 350);
+
+      // Заголовок поздравления (адаптивный размер под длинные имена)
+      const fTitle = p.finaleTitle || "С Новым 2027 годом!";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = fTitle.length > 30 ? "bold 42px sans-serif" : (fTitle.length > 24 ? "bold 48px sans-serif" : "bold 54px sans-serif");
+      ctx.fillText(fTitle, 540, 445);
+
+      function drawWrapped(text, x, y, maxWidth, lineHeight, font, color) {
+        ctx.font = font;
+        ctx.fillStyle = color;
+        const words = String(text || "").split(" ");
+        let line = "", curY = y;
+        for (let i = 0; i < words.length; i++) {
+          const test = line + words[i] + " ";
+          if (ctx.measureText(test).width > maxWidth && i > 0) {
+            ctx.fillText(line.trim(), x, curY);
+            line = words[i] + " ";
+            curY += lineHeight;
+          } else {
+            line = test;
+          }
+        }
+        if (line.trim()) ctx.fillText(line.trim(), x, curY);
+        return curY + lineHeight;
+      }
+
+      const totalChars = (p.finaleParagraphs || []).join(" ").length;
+      const paraFont = totalChars > 360 ? "25px sans-serif" : (totalChars > 260 ? "28px sans-serif" : "31px sans-serif");
+      const paraStep = totalChars > 360 ? 35 : (totalChars > 260 ? 40 : 44);
+      let cursorY = 515;
+      (p.finaleParagraphs || []).forEach(par => {
+        cursorY = drawWrapped(par, 540, cursorY, 880, paraStep, paraFont, "#cbd5e1") + 14;
+      });
+
+      // Карточка выбранного бонуса
+      const bonusY = Math.min(935, Math.max(900, cursorY + 10));
+      ctx.fillStyle = "rgba(251, 191, 36, 0.14)";
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 3;
+      ctx.fillRect(100, bonusY, 880, 148);
+      ctx.strokeRect(100, bonusY, 880, 148);
+
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "bold 25px monospace";
+      ctx.fillText("ВЫБРАННЫЙ БОНУС НА 2027 ГОД", 540, bonusY + 48);
+      const chosenPerk = STATE.selectedPerk || (p.perks && p.perks[0]) || "Удача x2";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = chosenPerk.length > 36 ? "bold 28px sans-serif" : "bold 34px sans-serif";
+      ctx.fillText(chosenPerk, 540, bonusY + 106);
+
+      // Статистика внизу
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "bold 26px monospace";
+      ctx.fillText(`ВРЕМЯ: ${formatDuration(STATE.elapsedSeconds)}   •   ПАСХАЛКИ: ${STATE.foundEggs.length}/6`, 540, 1148);
+
+      if (isGolden) {
+        ctx.save();
+        ctx.translate(540, 1235);
+        ctx.rotate(-0.04);
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(-280, -34, 560, 68);
+        ctx.fillStyle = "#fbbf24";
+        ctx.font = "bold 30px monospace";
+        ctx.fillText("★ 100% СИНХРОНИЗАЦИЯ ★", 0, 11);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = "rgba(148, 163, 184, 0.55)";
+        ctx.font = "22px monospace";
+        ctx.fillText("ПЕТЛЯ 31 ДЕКАБРЯ · НОВЫЙ ГОД 2027", 540, 1245);
+      }
+
+      const dataUrl = c.toDataURL("image/png");
+      document.getElementById("pngPreviewImg").src = dataUrl;
+      document.getElementById("pngDownloadBtn").onclick = () => {
+        const a = document.createElement("a");
+        a.href = dataUrl;
+        a.download = `ny2027_${p.key}${isGolden ? "_golden" : ""}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast("🖼️ Открытка скачана!");
+      };
+      openModal("pngModal");
+    }
+
+    /* =========================================================================
+       19. ПАНЕЛЬ РАЗРАБОТЧИКА И 5-ВКЛАДОЧНЫЙ ВИЗУАЛЬНЫЙ РЕДАКТОР
+    ========================================================================= */
+    function initDevBar() {
+      const wrap = document.getElementById("devBarWrap");
+      if (!wrap) return;
+      wrap.classList.add("visible");
+
+      const row = document.getElementById("devProfilesRow");
+      row.innerHTML = "";
+      Object.values(PROFILES).forEach(prof => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "dev-btn";
+        b.dataset.prof = prof.key;
+        b.textContent = prof.name;
+        b.addEventListener("click", () => {
+          STATE.isStranger = false;
+          STATE.activeKey = prof.key;
+          loadProgress(prof.key);
+          applyTheme();
+          goStage(STATE.stage === "gatekeeper" ? "intro" : STATE.stage);
+        });
+        row.appendChild(b);
+      });
+
+      const sb = document.createElement("button");
+      sb.type = "button";
+      sb.className = "dev-btn danger";
+      sb.dataset.prof = "stranger";
+      sb.textContent = "🚫 Незнакомец";
+      sb.addEventListener("click", () => {
+        STATE.isStranger = true;
+        applyTheme();
+        goStage("gatekeeper");
+      });
+      row.appendChild(sb);
+
+      updateDevBarActive();
+    }
+
+    function updateDevBarActive() {
+      document.querySelectorAll("#devProfilesRow .dev-btn").forEach(b => {
+        const match = STATE.isStranger ? b.dataset.prof === "stranger" : b.dataset.prof === STATE.activeKey;
+        b.classList.toggle("active", match);
+      });
+      document.querySelectorAll("#devStagesRow [data-jump]").forEach(b => {
+        b.classList.toggle("active", String(STATE.stage) === b.dataset.jump);
+      });
+    }
+
+    function onProfileEdited() {
+      saveProfileOverrides();
+      applyTheme();
+      if (!STATE.isStranger) {
+        const cur = STATE.stage;
+        if (cur === "intro") renderIntro();
+        else if (cur === "finale") renderFinale();
+      }
+    }
+
+    function renderEditorTab() {
+      const p = getActiveProfile();
+      document.getElementById("editorModalTitle").textContent = `⚙️ Редактор: ${p.name}`;
+      document.querySelectorAll("#editorTabs .ed-tab").forEach(t => {
+        t.classList.toggle("active", Number(t.dataset.tab) === activeEdTab);
+      });
+
+      const body = document.getElementById("editorBody");
+
+      if (activeEdTab === 0) {
+        body.innerHTML = `
+          <div class="ed-group">
+            <div class="ed-row">
+              <div><label class="ed-label">Имя</label><input class="ed-input" id="ed_name" value="${escapeHtml(p.name)}"/></div>
+              <div><label class="ed-label">Telegram ID</label><input class="ed-input" id="ed_tgId" value="${escapeHtml(p.telegramId)}"/></div>
+            </div>
+            <div class="ed-row">
+              <div><label class="ed-label">Username (без @)</label><input class="ed-input" id="ed_user" value="${escapeHtml(p.username)}"/></div>
+              <div><label class="ed-label">Резервный код</label><input class="ed-input" id="ed_code" value="${escapeHtml(p.fallbackCode)}"/></div>
+            </div>
+            <div class="ed-row">
+              <div><label class="ed-label">Акцентный цвет</label><input class="ed-input" type="color" id="ed_color" value="${escapeHtml(p.accent)}" style="height:36px;padding:3px;"/></div>
+              <div>
+                <label class="ed-label">Тон</label>
+                <select class="ed-select" id="ed_tone">
+                  <option value="sarcastic" ${p.tone === "sarcastic" ? "selected" : ""}>Ироничный стёб</option>
+                  <option value="warm" ${p.tone === "warm" ? "selected" : ""}>Тёплый + ирония</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="ed-label">@username для ответа в Telegram</label>
+              <div style="display:flex;gap:6px;">
+                <input class="ed-input" id="ed_reply" value="${escapeHtml(p.replyUsername)}"/>
+                <button type="button" class="dev-btn gold" id="ed_applyAllReply" style="white-space:nowrap;">Ко всем 5</button>
+              </div>
+            </div>
+            <button type="button" class="dev-btn danger" id="ed_resetOne">↩️ Сбросить профиль «${escapeHtml(p.name)}» к базе</button>
+          </div>
+        `;
+        document.getElementById("ed_name").addEventListener("input", e => { p.name = e.target.value; onProfileEdited(); });
+        document.getElementById("ed_tgId").addEventListener("input", e => { p.telegramId = e.target.value.trim(); onProfileEdited(); });
+        document.getElementById("ed_user").addEventListener("input", e => { p.username = e.target.value.replace(/^@/, "").trim(); onProfileEdited(); });
+        document.getElementById("ed_code").addEventListener("input", e => { p.fallbackCode = e.target.value.trim(); onProfileEdited(); });
+        document.getElementById("ed_color").addEventListener("input", e => { p.accent = e.target.value; onProfileEdited(); });
+        document.getElementById("ed_tone").addEventListener("change", e => { p.tone = e.target.value; onProfileEdited(); });
+        document.getElementById("ed_reply").addEventListener("input", e => { p.replyUsername = e.target.value.replace(/^@/, "").trim(); onProfileEdited(); });
+        document.getElementById("ed_applyAllReply").addEventListener("click", () => {
+          const val = document.getElementById("ed_reply").value.replace(/^@/, "").trim();
+          Object.values(PROFILES).forEach(pr => { pr.replyUsername = val; });
+          saveProfileOverrides();
+          showToast(`✓ @${val} применён ко всем 5 профилям`);
+        });
+        document.getElementById("ed_resetOne").addEventListener("click", () => {
+          PROFILES[p.key] = JSON.parse(JSON.stringify(DEFAULT_PROFILES[p.key]));
+          onProfileEdited();
+          renderEditorTab();
+          showToast("Профиль возвращён к базе");
+        });
+      }
+
+      else if (activeEdTab === 1) {
+        if (!Array.isArray(p.stubbornMessages) || !p.stubbornMessages.length) {
+          p.stubbornMessages = ["⚠️ Эта карточка упирается!", "⚠️ Почти! Ещё разок!", "⚠️ Финальный свайп!"];
+        }
+        body.innerHTML = `
+          <div class="ed-group">
+            <div style="font-size:12px;font-weight:700;color:var(--accent);">Интро и Этап 1 (Шредер)</div>
+            <div><label class="ed-label">Подзаголовок интро</label><textarea class="ed-textarea" id="ed_intro">${escapeHtml(p.introSubtitle)}</textarea></div>
+            ${p.shredderCards.map((c, i) => `
+              <div><label class="ed-label">Карточка #${i + 1}${i === p.shredderCards.length - 1 ? " (упрямая)" : ""}</label><input class="ed-input" data-sc="${i}" value="${escapeHtml(c)}"/></div>
+            `).join("")}
+            ${p.stubbornMessages.map((m, i) => `
+              <div><label class="ed-label">Сопротивление упрямой #${i + 1}</label><input class="ed-input" data-sm="${i}" value="${escapeHtml(m)}"/></div>
+            `).join("")}
+          </div>
+          <div class="ed-group">
+            <div style="font-size:12px;font-weight:700;color:var(--accent);">Этап 2 (УФ-сканер)</div>
+            <div><label class="ed-label">Текст на бланке</label><textarea class="ed-textarea" id="ed_uvDoc">${escapeHtml(p.uvDocText)}</textarea></div>
+            <div><label class="ed-label">Главная УФ-подсказка</label><input class="ed-input" id="ed_uvClue" value="${escapeHtml(p.uvClue)}"/></div>
+            <div><label class="ed-label">Скрытая УФ-пасхалка (правый нижний угол)</label><input class="ed-input" id="ed_uvEgg" value="${escapeHtml(p.uvSecretNote)}"/></div>
+          </div>
+        `;
+        document.getElementById("ed_intro").addEventListener("input", e => { p.introSubtitle = e.target.value; onProfileEdited(); });
+        body.querySelectorAll("[data-sc]").forEach(el => el.addEventListener("input", () => { p.shredderCards[el.dataset.sc] = el.value; onProfileEdited(); }));
+        body.querySelectorAll("[data-sm]").forEach(el => el.addEventListener("input", () => { p.stubbornMessages[el.dataset.sm] = el.value; onProfileEdited(); }));
+        document.getElementById("ed_uvDoc").addEventListener("input", e => { p.uvDocText = e.target.value; onProfileEdited(); });
+        document.getElementById("ed_uvClue").addEventListener("input", e => { p.uvClue = e.target.value; onProfileEdited(); });
+        document.getElementById("ed_uvEgg").addEventListener("input", e => { p.uvSecretNote = e.target.value; onProfileEdited(); });
+      }
+
+      else if (activeEdTab === 2) {
+        const aliasStr = Array.isArray(p.terminalAliases) ? p.terminalAliases.join(", ") : "";
+        body.innerHTML = `
+          <div class="ed-group">
+            <div style="font-size:12px;font-weight:700;color:var(--accent);">Этап 3: Калибровка</div>
+            ${p.calibration.map((c, i) => `
+              <div class="ed-row">
+                <div><label class="ed-label">Шкала #${i + 1}</label><input class="ed-input" data-cl="${i}" value="${escapeHtml(c.label)}"/></div>
+                <div><label class="ed-label">Цель (10–90)</label><input class="ed-input" type="number" min="10" max="90" data-ct="${i}" value="${c.target}"/></div>
+              </div>
+            `).join("")}
+          </div>
+          <div class="ed-group">
+            <div style="font-size:12px;font-weight:700;color:var(--accent);">Этап 4: Радиоперехват</div>
+            ${p.radioSignals.map((s, i) => `
+              <div class="ed-row">
+                <div><label class="ed-label">Частота #${i + 1} (MHz)</label><input class="ed-input" type="number" step="0.1" data-rf="${i}" value="${s.freq}"/></div>
+                <div><label class="ed-label">Текст сигнала #${i + 1}</label><input class="ed-input" data-rt="${i}" value="${escapeHtml(s.text)}"/></div>
+              </div>
+            `).join("")}
+            <div><label class="ed-label">Призрачная волна 99.9 MHz (пасхалка)</label><input class="ed-input" id="ed_rGhost" value="${escapeHtml(p.radioGhostText)}"/></div>
+          </div>
+          <div class="ed-group">
+            <div style="font-size:12px;font-weight:700;color:var(--accent);">Этап 5: Хроно-терминал</div>
+            <div class="ed-row">
+              <div><label class="ed-label">Кодовое слово</label><input class="ed-input" id="ed_tCode" value="${escapeHtml(p.terminalCodeword)}"/></div>
+              <div><label class="ed-label">Алиасы (через запятую)</label><input class="ed-input" id="ed_tAlias" value="${escapeHtml(aliasStr)}"/></div>
+            </div>
+            <div><label class="ed-label">Подсказка</label><input class="ed-input" id="ed_tHint" value="${escapeHtml(p.terminalHint)}"/></div>
+            <div><label class="ed-label">Приветствие терминала</label><input class="ed-input" id="ed_tWelc" value="${escapeHtml(p.terminalWelcome)}"/></div>
+          </div>
+          <div class="ed-group">
+            <div style="font-size:12px;font-weight:700;color:var(--gold);">Этап 6: Реактор</div>
+            <div><label class="ed-label">Надпись на кнопке</label><input class="ed-input" id="ed_reac" value="${escapeHtml(p.reactorLabel)}"/></div>
+            <div><label class="ed-label">Текст в карточке этапа</label><textarea class="ed-textarea" id="ed_reacDesc">${escapeHtml(p.reactorDesc || "")}</textarea></div>
+          </div>
+        `;
+        body.querySelectorAll("[data-cl]").forEach(el => el.addEventListener("input", () => { p.calibration[el.dataset.cl].label = el.value; onProfileEdited(); }));
+        body.querySelectorAll("[data-ct]").forEach(el => el.addEventListener("input", () => { p.calibration[el.dataset.ct].target = Number(el.value) || 50; onProfileEdited(); }));
+        body.querySelectorAll("[data-rf]").forEach(el => el.addEventListener("input", () => { p.radioSignals[el.dataset.rf].freq = Number(el.value) || 100; onProfileEdited(); }));
+        body.querySelectorAll("[data-rt]").forEach(el => el.addEventListener("input", () => { p.radioSignals[el.dataset.rt].text = el.value; onProfileEdited(); }));
+        document.getElementById("ed_rGhost").addEventListener("input", e => { p.radioGhostText = e.target.value; onProfileEdited(); });
+        document.getElementById("ed_tCode").addEventListener("input", e => { p.terminalCodeword = e.target.value; onProfileEdited(); });
+        document.getElementById("ed_tAlias").addEventListener("input", e => { p.terminalAliases = e.target.value.split(",").map(s => s.trim()).filter(Boolean); onProfileEdited(); });
+        document.getElementById("ed_tHint").addEventListener("input", e => { p.terminalHint = e.target.value; onProfileEdited(); });
+        document.getElementById("ed_tWelc").addEventListener("input", e => { p.terminalWelcome = e.target.value; onProfileEdited(); });
+        document.getElementById("ed_reac").addEventListener("input", e => { p.reactorLabel = e.target.value; onProfileEdited(); });
+        document.getElementById("ed_reacDesc").addEventListener("input", e => { p.reactorDesc = e.target.value; onProfileEdited(); });
+      }
+
+      else if (activeEdTab === 3) {
+        body.innerHTML = `
+          <div class="ed-group">
+            <div style="font-size:12px;font-weight:700;color:var(--gold);">Финал 00:00:00</div>
+            <div><label class="ed-label">Заголовок</label><input class="ed-input" id="ed_fTitle" value="${escapeHtml(p.finaleTitle)}"/></div>
+            <div><label class="ed-label">Абзац 1</label><textarea class="ed-textarea" id="ed_fP1">${escapeHtml((p.finaleParagraphs && p.finaleParagraphs[0]) || "")}</textarea></div>
+            <div><label class="ed-label">Абзац 2</label><textarea class="ed-textarea" id="ed_fP2">${escapeHtml((p.finaleParagraphs && p.finaleParagraphs[1]) || "")}</textarea></div>
+            <div><label class="ed-label">Бонусы на 2027 (по одному в строке)</label><textarea class="ed-textarea" id="ed_perks">${escapeHtml((p.perks || []).join("\n"))}</textarea></div>
+            <div><label class="ed-label">Шапка PNG-открытки</label><input class="ed-input" id="ed_pngB" value="${escapeHtml(p.pngBadge)}"/></div>
+          </div>
+          <div class="ed-group">
+            <div style="font-size:12px;font-weight:700;color:var(--gold);">Секретная концовка 6/6</div>
+            <div><label class="ed-label">Заголовок 6/6</label><input class="ed-input" id="ed_sTitle" value="${escapeHtml(p.secretTitle)}"/></div>
+            <div><label class="ed-label">Текст 6/6</label><textarea class="ed-textarea" id="ed_sText">${escapeHtml(p.secretText)}</textarea></div>
+          </div>
+        `;
+        document.getElementById("ed_fTitle").addEventListener("input", e => { p.finaleTitle = e.target.value; onProfileEdited(); });
+        document.getElementById("ed_fP1").addEventListener("input", e => { p.finaleParagraphs[0] = e.target.value; onProfileEdited(); });
+        document.getElementById("ed_fP2").addEventListener("input", e => { p.finaleParagraphs[1] = e.target.value; onProfileEdited(); });
+        document.getElementById("ed_perks").addEventListener("input", e => {
+          p.perks = e.target.value.split("\n").map(x => x.trim()).filter(Boolean);
+          onProfileEdited();
+        });
+        document.getElementById("ed_pngB").addEventListener("input", e => { p.pngBadge = e.target.value; onProfileEdited(); });
+        document.getElementById("ed_sTitle").addEventListener("input", e => { p.secretTitle = e.target.value; onProfileEdited(); });
+        document.getElementById("ed_sText").addEventListener("input", e => { p.secretText = e.target.value; onProfileEdited(); });
+      }
+
+      else if (activeEdTab === 4) {
+        body.innerHTML = `
+          <div class="ed-group">
+            <div style="font-size:12px;font-weight:700;color:var(--gold);">🚀 Готовый файл для GitHub Pages</div>
+            <p style="margin:0;font-size:12px;color:var(--muted);line-height:1.45;">
+              Скачает полностью автономный <code>index.html</code> со всеми твоими правками и выключенным браузерным превью (<code>DEV_BROWSER_PREVIEW = false</code>). Просто замени им тестовый файл в репозитории GitHub!
+            </p>
+            <button type="button" class="btn btn-gold btn-sm" id="expProdHtmlBtn">🚀 Скачать Production index.html</button>
+          </div>
+          <div class="ed-group">
+            <div style="font-size:12px;font-weight:700;color:var(--accent);">📦 Резервный экспорт JSON и SHA-256</div>
+            <div style="display:flex;flex-direction:column;gap:7px;">
+              <button type="button" class="btn btn-ghost btn-sm" id="expAgentsJsonBtn">🔐 Скачать agents.json (с SHA-256)</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="expCurJsonBtn">📄 Скачать configs/${escapeHtml(p.key)}.json</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="copyCurJsonBtn">📋 Скопировать JSON профиля «${escapeHtml(p.name)}»</button>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("expProdHtmlBtn").addEventListener("click", exportProductionHtml);
+        document.getElementById("expAgentsJsonBtn").addEventListener("click", () => {
+          const agents = Object.values(PROFILES).map(pr => ({
+            key: pr.key,
+            tgIdHash: pr.telegramId ? sha256Hex(pr.telegramId) : "",
+            usernameHash: pr.username ? sha256Hex(pr.username.toLowerCase()) : "",
+            codeHash: pr.fallbackCode ? sha256Hex(pr.fallbackCode.toUpperCase()) : ""
+          }));
+          downloadTextFile("agents.json", JSON.stringify({ version: "4.1", agents }, null, 2));
+          showToast("🔐 agents.json с SHA-256 скачан!");
+        });
+        document.getElementById("expCurJsonBtn").addEventListener("click", () => {
+          downloadTextFile(`${p.key}.json`, JSON.stringify(p, null, 2));
+          showToast(`📄 ${p.key}.json скачан!`);
+        });
+        document.getElementById("copyCurJsonBtn").addEventListener("click", () => {
+          copyToClipboard(JSON.stringify(p, null, 2));
+        });
+      }
+    }
+
+    /** Сборка чистого Production index.html без риска сломать script-тег */
+    function exportProductionHtml() {
+      const clone = document.documentElement.cloneNode(true);
+
+      // Сбрасываем временное состояние DOM на клоне
+      const devW = clone.querySelector("#devBarWrap");
+      if (devW) devW.classList.remove("visible");
+      const stageR = clone.querySelector("#stageRoot");
+      if (stageR) stageR.innerHTML = "";
+      clone.querySelectorAll(".modal-backdrop").forEach(m => m.classList.remove("open"));
+      const tEl = clone.querySelector("#toast");
+      if (tEl) { tEl.classList.remove("show"); tEl.textContent = ""; }
+      const chBtn = clone.querySelector("#champagneBtn");
+      if (chBtn) chBtn.classList.remove("show");
+
+      let html = "<!DOCTYPE html>\n" + clone.outerHTML;
+      html = html.replace(
+        /let DEV_BROWSER_PREVIEW = true; \/\*__PROD_FLAG__\*\//,
+        "let DEV_BROWSER_PREVIEW = false; /*__PROD_FLAG__*/"
+      );
+
+      const safeJson = JSON.stringify(PROFILES, null, 2).replace(/<\//g, "<\\/");
+      html = html.replace(
+        /\/\*__PROFILES_START__\*\/[\s\S]*?\/\*__PROFILES_END__\*\//,
+        `/*__PROFILES_START__*/\n    const DEFAULT_PROFILES = ${safeJson};\n    /*__PROFILES_END__*/`
+      );
+
+      downloadTextFile("index.html", html, "text/html");
+      showToast("🚀 Production index.html готов к загрузке на GitHub!");
+    }
+
+    /* =========================================================================
+       20. МОДАЛКИ ПАСХАЛОК И ДИАГНОСТИКИ
+    ========================================================================= */
+    function openEggsModal() {
+      document.getElementById("eggsModalCount").textContent = String(STATE.foundEggs.length);
+      document.getElementById("eggsListBody").innerHTML = EGG_CATALOG.map(e => {
+        const done = STATE.foundEggs.includes(e.id);
+        return `
+          <div class="egg-row ${done ? "done" : ""}">
+            <div style="font-size:20px;line-height:1;">${done ? e.icon : "🔒"}</div>
+            <div>
+              <div style="font-weight:700;color:${done ? "#fde68a" : "#e2e8f0"};">${escapeHtml(e.title)}</div>
+              <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${done ? "Найдено ✓" : escapeHtml(e.hint)}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+      openModal("eggsModal");
+    }
+
+    function openDiagModal() {
+      const p = STATE.isStranger ? null : getActiveProfile();
+      const info = {
+        protocol: "v4.1",
+        environment: STATE.tgUser.inTelegram ? "Telegram Mini App" : "Browser",
+        telegramId: STATE.tgUser.id || null,
+        activeProfile: p ? p.key : "stranger",
+        devMode: STATE.isDevMode,
+        stage: STATE.stage,
+        completed: STATE.completed,
+        easterEggs: `${STATE.foundEggs.length}/6`,
+        elapsed: formatDuration(STATE.elapsedSeconds)
+      };
+      document.getElementById("diagContent").textContent = JSON.stringify(info, null, 2);
+      openModal("diagModal");
+    }
+
+    /* =========================================================================
+       21. ИДЕНТИФИКАЦИЯ И ЗАПУСК ПРИЛОЖЕНИЯ
+    ========================================================================= */
+    function detectTelegramUser() {
+      const tg = getTg();
+      if (tg) {
+        try {
           tg.ready();
           tg.expand();
-          if (typeof tg.setHeaderColor === "function") tg.setHeaderColor("#020617");
-          if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor("#020617");
+          if (typeof tg.setHeaderColor === "function") tg.setHeaderColor("#070b14");
+          if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor("#070b14");
+        } catch (e) {}
 
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
           const u = tg.initDataUnsafe.user;
           return {
             inTelegram: true,
@@ -258,202 +3835,187 @@
             firstName: u.first_name || ""
           };
         }
-      } catch (e) {
-        // Игнорируем ошибки SDK при запуске вне Telegram
       }
-
-      return {
-        inTelegram: false,
-        id: "",
-        username: "",
-        firstName: ""
-      };
+      return { inTelegram: false, id: "", username: "", firstName: "" };
     }
 
-    /** Поиск профиля по ID (приоритет) или резервно по username */
-    function resolveProfile(userId, username) {
-      if (userId && USERS[userId]) {
-        return { key: userId, profile: USERS[userId] };
+    function resolveIdentity() {
+      const u = STATE.tgUser;
+      const params = new URLSearchParams(window.location.search);
+      const qConfig = params.get("config");
+
+      // 1. Админ по Telegram ID
+      if (u.inTelegram && u.id === ADMIN_ID) {
+        STATE.isDevMode = true;
+        STATE.isStranger = false;
+        STATE.activeKey = (qConfig && PROFILES[qConfig]) ? qConfig : "dima";
+        return;
       }
-      if (username) {
-        const cleanUser = username.replace(/^@/, "").toLowerCase();
-        for (const [idKey, prof] of Object.entries(USERS)) {
-          if (prof.username && prof.username.toLowerCase() === cleanUser) {
-            return { key: idKey, profile: prof };
-          }
+
+      // 2. Поиск друга в Telegram по ID или @username
+      if (u.inTelegram) {
+        const match = Object.values(PROFILES).find(pr =>
+          (pr.telegramId && pr.telegramId === u.id) ||
+          (pr.username && u.username && pr.username.toLowerCase() === u.username)
+        );
+        if (match) {
+          STATE.isDevMode = false;
+          STATE.isStranger = false;
+          STATE.activeKey = match.key;
+          return;
         }
+        // Незнакомец внутри Telegram -> Gatekeeper
+        STATE.isDevMode = false;
+        STATE.isStranger = true;
+        return;
       }
-      return { key: "stranger", profile: STRANGER_PROFILE };
-    }
 
-    /** Полный сброс сохранённых данных, кэша и мягкая перезагрузка */
-    async function handleResetAll() {
-      try { window.localStorage.clear(); } catch (e) {}
-      try { window.sessionStorage.clear(); } catch (e) {}
+      // 3. Вне Telegram: если DEV_BROWSER_PREVIEW включён — открываем Dev Mode
+      if (DEV_BROWSER_PREVIEW) {
+        STATE.isDevMode = true;
+        STATE.isStranger = false;
+        STATE.activeKey = (qConfig && PROFILES[qConfig]) ? qConfig : "dima";
+        return;
+      }
 
-      try {
-        if ("caches" in window) {
-          const keys = await window.caches.keys();
-          await Promise.all(keys.map((k) => window.caches.delete(k)));
-        }
-      } catch (e) {}
-
-      try {
-        const tg = window.Telegram && window.Telegram.WebApp;
-        if (tg && tg.HapticFeedback) {
-          tg.HapticFeedback.notificationOccurred("success");
-        }
-      } catch (e) {}
-
-      showToast("🧹 Данные и кэш сброшены! Обновляем...");
-
-      setTimeout(() => {
-        if (window.location.protocol === "http:" || window.location.protocol === "https:") {
-          try {
-            const url = new URL(window.location.href);
-            url.searchParams.set("_r", String(Date.now()));
-            window.location.replace(url.toString());
-            return;
-          } catch (e) {}
-        }
-        // Резервный вариант для локального файла или iframe-превью
-        boot();
-      }, 450);
-    }
-
-    /* =========================================================================
-       3. ОТРИСОВКА ИНТЕРФЕЙСА
-    ========================================================================= */
-    function renderScreen(profile, displayMeta, activeSwitcherKey) {
-      const card = document.getElementById("greetingCard");
-      const badge = document.getElementById("statusBadge");
-      const emoji = document.getElementById("avatarEmoji");
-      const title = document.getElementById("greetingTitle");
-      const text = document.getElementById("greetingText");
-      const techEnv = document.getElementById("techEnv");
-      const techId = document.getElementById("techId");
-      const techUser = document.getElementById("techUser");
-      const copyBtn = document.getElementById("copyIdBtn");
-
-      // Сбрасываем и применяем акцентную рамку карточки
-      card.className = "w-full bg-slate-900/90 border rounded-3xl p-6 sm:p-8 shadow-2xl text-center transition-all duration-300 " + profile.cardRing;
-      badge.className = "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wide border " + profile.accentBg;
-
-      badge.textContent = profile.badge;
-      emoji.textContent = profile.emoji;
-      title.textContent = profile.title;
-      text.textContent = profile.text;
-
-      // Заполняем технический блок
-      techEnv.textContent = displayMeta.envLabel;
-      techId.textContent = displayMeta.id || "не передан";
-      techUser.textContent = displayMeta.userLabel || "—";
-
-      // Показываем кнопку копирования ID, если ID вообще определён
-      if (displayMeta.id) {
-        copyBtn.classList.remove("hidden");
-        copyBtn.onclick = () => copyTextFallback(displayMeta.id);
+      // 4. Production вне Telegram -> Gatekeeper (можно войти резервным кодом)
+      if (qConfig && PROFILES[qConfig]) {
+        STATE.isDevMode = false;
+        STATE.isStranger = false;
+        STATE.activeKey = qConfig;
       } else {
-        copyBtn.classList.add("hidden");
+        STATE.isDevMode = false;
+        STATE.isStranger = true;
       }
-
-      // Подсвечиваем активную кнопку в админ-панели (если панель видима)
-      document.querySelectorAll("#switcherGrid button").forEach((btn) => {
-        const isActive = btn.dataset.key === activeSwitcherKey;
-        btn.className = isActive
-          ? "py-2.5 px-3 rounded-xl text-xs font-semibold bg-sky-500 text-slate-950 transition cursor-pointer"
-          : "py-2.5 px-3 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer";
-      });
     }
 
-    /** Инициализация панели предпросмотра для админа / браузера */
-    function initAdminPanel(isRealAdmin) {
-      const panel = document.getElementById("adminPanel");
-      const grid = document.getElementById("switcherGrid");
-      const hint = document.getElementById("adminHint");
+    function bindGlobalEvents() {
+      // Закрытие модалок
+      document.querySelectorAll("[data-close]").forEach(btn => {
+        btn.addEventListener("click", () => closeModal(btn.dataset.close));
+      });
+      document.querySelectorAll(".modal-backdrop").forEach(m => {
+        m.addEventListener("click", e => { if (e.target === m) m.classList.remove("open"); });
+      });
 
-      panel.classList.remove("hidden");
-      hint.textContent = isRealAdmin ? "Вход по ID 197939543" : "Превью в браузере";
+      // Шапка
+      document.getElementById("headerClock").addEventListener("click", handleClockTap);
+      document.getElementById("eggsPill").addEventListener("click", () => { SFX.click(); openEggsModal(); });
+      document.getElementById("soundPill").addEventListener("click", () => {
+        const on = SFX.toggle();
+        document.getElementById("soundPill").textContent = on ? "🔊" : "🔇";
+        showToast(on ? "🔊 Звук включён" : "🔇 Звук выключен");
+      });
 
-      const items = [
-        ...Object.entries(USERS).map(([idKey, prof]) => ({ key: idKey, label: `${prof.emoji} ${prof.shortName}` })),
-        { key: "stranger", label: "🔒 Незнакомец" }
-      ];
+      // Пасхалка #5 (3 тапа по версии)
+      document.getElementById("versionBtn").addEventListener("click", () => {
+        SFX.unlock();
+        SFX.click();
+        verTaps++;
+        if (verTaps >= 3) {
+          verTaps = 0;
+          unlockEgg("diag");
+          openDiagModal();
+        }
+      });
 
-      grid.innerHTML = "";
-      items.forEach((item) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.dataset.key = item.key;
-        btn.textContent = item.label;
-        btn.addEventListener("click", () => {
-          const isStranger = item.key === "stranger";
-          const targetProfile = isStranger ? STRANGER_PROFILE : USERS[item.key];
-          const simId = isStranger ? "999999999" : item.key;
-          const simUser = isStranger
-            ? "неизвестный пользователь"
-            : (targetProfile.username ? `@${targetProfile.username}` : targetProfile.shortName);
+      // Умная помощь «После шампанского»
+      document.getElementById("champagneBtn").addEventListener("click", () => {
+        SFX.click();
+        openChampagneHelp();
+      });
+      document.getElementById("helpAutoBtn").addEventListener("click", () => {
+        if (typeof idleHelpConfig.onAuto === "function") idleHelpConfig.onAuto();
+      });
 
-          renderScreen(
-            targetProfile,
-            {
-              envLabel: isRealAdmin ? "Telegram (симуляция)" : "Браузер (симуляция)",
-              id: simId,
-              userLabel: simUser
-            },
-            item.key
-          );
+      // Тап по небу в финале -> салют (Пасхалка #6 за 7 залпов)
+      document.addEventListener("pointerdown", e => {
+        if (STATE.stage !== "finale") return;
+        if (e.target.closest("button, a, input, textarea, select, .modal-card, #devBarWrap")) return;
+        SFX.unlock();
+        SFX.firework();
+        haptic("light");
+        BG.burst(e.clientX, e.clientY);
+        STATE.fireworksTapped++;
+        saveProgress();
+        if (STATE.fireworksTapped >= 7) unlockEgg("fireworks");
+      });
+
+      // Кнопки панели разработчика
+      document.getElementById("toggleDevBodyBtn").addEventListener("click", e => {
+        const b = document.getElementById("devBody");
+        const col = b.classList.toggle("collapsed");
+        e.target.textContent = col ? "Развернуть" : "Свернуть";
+      });
+
+      document.getElementById("openEditorBtn").addEventListener("click", () => {
+        if (STATE.isStranger) {
+          showToast("Сначала выбери одного из 5 друзей в панели");
+          return;
+        }
+        renderEditorTab();
+        openModal("editorModal");
+      });
+
+      document.querySelectorAll("#editorTabs .ed-tab").forEach(t => {
+        t.addEventListener("click", () => {
+          activeEdTab = Number(t.dataset.tab);
+          renderEditorTab();
         });
-        grid.appendChild(btn);
+      });
+
+      document.querySelectorAll("#devStagesRow [data-jump]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (STATE.isStranger) {
+            STATE.isStranger = false;
+            applyTheme();
+          }
+          const v = btn.dataset.jump;
+          goStage(v === "intro" || v === "finale" ? v : Number(v));
+        });
+      });
+
+      document.getElementById("devMaxEggsBtn").addEventListener("click", () => {
+        if (STATE.isStranger) return;
+        STATE.foundEggs = EGG_CATALOG.map(e => e.id);
+        STATE.completed = true;
+        saveProgress();
+        updateHeaderAndProgress();
+        SFX.fanfare();
+        showToast("🏆 Открыты все 6/6 пасхалок!");
+        goStage("finale");
+      });
+
+      document.getElementById("devResetBtn").addEventListener("click", () => {
+        if (STATE.isStranger) return;
+        SafeStorage.remove(progressKey(STATE.activeKey));
+        loadProgress(STATE.activeKey);
+        updateHeaderAndProgress();
+        showToast(`🧹 Прогресс «${getActiveProfile().name}» сброшен`);
+        goStage("intro");
       });
     }
 
-    /* =========================================================================
-       4. ТОЧКА ВХОДА
-    ========================================================================= */
     function boot() {
-      detectedUser = readTelegramUser();
+      loadProfileOverrides();
+      BG.init();
+      STATE.tgUser = detectTelegramUser();
+      resolveIdentity();
+      bindGlobalEvents();
 
-      const resetBtn = document.getElementById("resetAllBtn");
-      if (resetBtn) {
-        resetBtn.onclick = handleResetAll;
+      document.getElementById("footerContext").textContent = getLiveContextBadge();
+
+      if (STATE.isDevMode) {
+        initDevBar();
       }
 
-      const isRealAdmin = detectedUser.inTelegram && detectedUser.id === ADMIN_ID;
-
-      // Если открыто внутри Telegram — определяем реального пользователя
-      if (detectedUser.inTelegram) {
-        const { key, profile } = resolveProfile(detectedUser.id, detectedUser.username);
-        const userDisplay = [
-          detectedUser.firstName,
-          detectedUser.username ? `@${detectedUser.username}` : ""
-        ].filter(Boolean).join(" · ") || "скрыто";
-
-        if (isRealAdmin) {
-          initAdminPanel(true);
-        }
-
-        renderScreen(
-          profile,
-          {
-            envLabel: "Telegram Mini App",
-            id: detectedUser.id,
-            userLabel: userDisplay
-          },
-          key
-        );
+      if (STATE.isStranger) {
+        applyTheme();
+        goStage("gatekeeper");
       } else {
-        // Если открыто в обычном браузере — показываем режим превью, чтобы можно было пощёлкать все экраны
-        initAdminPanel(false);
-        renderScreen(
-          USERS[ADMIN_ID],
-          {
-            envLabel: "Браузер (вне Telegram)",
-            id: "не передан",
-            userLabel: "открой через бота в Telegram"
-          },
-          ADMIN_ID
-        );
+        loadProgress(STATE.activeKey);
+        applyTheme();
+        goStage(STATE.stage === "gatekeeper" ? "intro" : STATE.stage);
       }
     }
 
