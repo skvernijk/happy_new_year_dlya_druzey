@@ -98,6 +98,17 @@
       </div>
     </section>
 
+    <!-- Универсальная кнопка сброса в самом низу (видна для всех профилей) -->
+    <div class="w-full pt-1">
+      <button
+        id="resetAllBtn"
+        type="button"
+        class="w-full py-3 px-4 rounded-2xl bg-slate-900/70 hover:bg-rose-950/50 active:scale-[0.98] border border-slate-800 hover:border-rose-500/40 text-slate-400 hover:text-rose-200 text-xs sm:text-sm font-medium transition cursor-pointer flex items-center justify-center gap-2"
+      >
+        🔄 Сбросить данные и обновить
+      </button>
+    </div>
+
   </main>
 
   <!-- Всплывающее уведомление (замена alert) -->
@@ -275,6 +286,41 @@
       return { key: "stranger", profile: STRANGER_PROFILE };
     }
 
+    /** Полный сброс сохранённых данных, кэша и мягкая перезагрузка */
+    async function handleResetAll() {
+      try { window.localStorage.clear(); } catch (e) {}
+      try { window.sessionStorage.clear(); } catch (e) {}
+
+      try {
+        if ("caches" in window) {
+          const keys = await window.caches.keys();
+          await Promise.all(keys.map((k) => window.caches.delete(k)));
+        }
+      } catch (e) {}
+
+      try {
+        const tg = window.Telegram && window.Telegram.WebApp;
+        if (tg && tg.HapticFeedback) {
+          tg.HapticFeedback.notificationOccurred("success");
+        }
+      } catch (e) {}
+
+      showToast("🧹 Данные и кэш сброшены! Обновляем...");
+
+      setTimeout(() => {
+        if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.set("_r", String(Date.now()));
+            window.location.replace(url.toString());
+            return;
+          } catch (e) {}
+        }
+        // Резервный вариант для локального файла или iframe-превью
+        boot();
+      }, 450);
+    }
+
     /* =========================================================================
        3. ОТРИСОВКА ИНТЕРФЕЙСА
     ========================================================================= */
@@ -368,8 +414,12 @@
     function boot() {
       detectedUser = readTelegramUser();
 
+      const resetBtn = document.getElementById("resetAllBtn");
+      if (resetBtn) {
+        resetBtn.onclick = handleResetAll;
+      }
+
       const isRealAdmin = detectedUser.inTelegram && detectedUser.id === ADMIN_ID;
-      const isBrowserPreview = !detectedUser.inTelegram;
 
       // Если открыто внутри Telegram — определяем реального пользователя
       if (detectedUser.inTelegram) {
