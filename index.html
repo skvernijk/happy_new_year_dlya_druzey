@@ -9,23 +9,23 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=55" />
 
-  <!-- Официальный Telegram Web App SDK (defer гарантирует готовность до запуска js/core.js) -->
+  <!-- Официальный Telegram Web App SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
 
-  <!-- Конфиг и отдельные профили друзей -->
-  <script src="js/config.js" defer></script>
-  <script src="profiles/dima.js" defer></script>
-  <script src="profiles/lesha.js" defer></script>
-  <script src="profiles/vadik.js" defer></script>
-  <script src="profiles/lada.js" defer></script>
-  <script src="profiles/lera.js" defer></script>
+  <!-- Конфиг и профили друзей -->
+  <script src="js/config.js?v=55" defer></script>
+  <script src="profiles/dima.js?v=55" defer></script>
+  <script src="profiles/lesha.js?v=55" defer></script>
+  <script src="profiles/vadik.js?v=55" defer></script>
+  <script src="profiles/lada.js?v=55" defer></script>
+  <script src="profiles/lera.js?v=55" defer></script>
 
-  <!-- Ядро, этапы и компактная панель разработчика -->
-  <script src="js/core.js" defer></script>
-  <script src="js/stages.js" defer></script>
-  <script src="js/dev.js" defer></script>
+  <!-- Ядро, этапы и панель разработчика -->
+  <script src="js/core.js?v=55" defer></script>
+  <script src="js/stages.js?v=55" defer></script>
+  <script src="js/dev.js?v=55" defer></script>
 </head>
 <body>
   <canvas id="bgCanvas"></canvas>
@@ -34,7 +34,7 @@
   <div id="devBarWrap">
     <div class="dev-bar-inner">
       <div class="dev-top-row">
-        <span class="dev-title" id="devTitle">🛠️ DEV MODE · 23:59:59 v5.0</span>
+        <span class="dev-title" id="devTitle">🛠️ DEV MODE · 23:59:59 v5.5</span>
         <button type="button" class="dev-btn" id="devToggleBtn">Свернуть</button>
       </div>
       <div class="dev-body" id="devBody">
@@ -60,7 +60,7 @@
 
     <footer class="app-footer">
       <span id="footerContext">23:59:59 · КАНУН 2027</span>
-      <button type="button" class="ver-btn" id="versionBtn">23:59:59 · v5.0</button>
+      <button type="button" class="ver-btn" id="versionBtn">23:59:59 · v5.5</button>
     </footer>
   </div>
 
@@ -103,7 +103,7 @@
   <div class="modal-backdrop" id="diagModal">
     <div class="modal-card">
       <div class="modal-head">
-        <h3 class="modal-title">🧪 Секретная диагностика v5.0</h3>
+        <h3 class="modal-title">🧪 Секретная диагностика v5.5</h3>
         <button type="button" class="modal-close" data-close="diagModal">✕</button>
       </div>
       <pre id="diagPre" class="diag-pre"></pre>
