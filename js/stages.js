@@ -192,7 +192,7 @@
   }
 
   /* =========================================================================
-     3. УНИКАЛЬНЫЙ ЭТАП: СОРТИРОВЩИК 2026 / 2027 (ДИМА)
+     3. СОРТИРОВЩИК 2026 / 2027 (ДИМА) — С ФИКСОМ ДВОЙНОГО ТАПА
   ========================================================================= */
   function renderSorter(cfg, num, total) {
     const p = APP.getActiveProfile();
@@ -201,6 +201,7 @@
     const rightLbl = cfg.rightLabel || "✨ В 2027";
     let idx = 0;
     let stubbornHits = 0;
+    let busy = false;
 
     APP.armIdleHelp(
       cfg.helpText || "Раскладывай карточки: лишнее — влево (в утиль 2026), хорошее — вправо (берём в 2027). Упрямую карточку придётся смахнуть несколько раз!",
@@ -234,6 +235,7 @@
     const countEl = document.getElementById("sorterCount");
 
     function drawCard() {
+      busy = false;
       countEl.textContent = `${idx}/${cards.length}`;
       if (idx >= cards.length) {
         APP.SFX.sonar();
@@ -259,7 +261,7 @@
     }
 
     function handleChoice(dir) {
-      if (idx >= cards.length) return;
+      if (busy || idx >= cards.length) return;
       APP.SFX.unlock();
       const item = cards[idx];
       const cardEl = document.getElementById("activeSortCard");
@@ -285,6 +287,7 @@
         return;
       }
 
+      busy = true;
       noteEl.className = "stage-note ok";
       noteEl.textContent = item.okMsg || "";
       if (dir === "left") APP.SFX.shred();
@@ -298,7 +301,7 @@
       }
 
       idx++;
-      setTimeout(drawCard, 260);
+      setTimeout(drawCard, 270);
     }
 
     document.getElementById("sortLeftBtn").addEventListener("click", () => handleChoice("left"));
@@ -307,7 +310,7 @@
   }
 
   /* =========================================================================
-     4. УНИКАЛЬНЫЙ ЭТАП: СТОЛ ПЕЧАТЕЙ / РАПОРТЫ (ЛЁША)
+     4. СТОЛ ПЕЧАТЕЙ / РАПОРТЫ (ЛЁША)
   ========================================================================= */
   function renderStamps(cfg, num, total) {
     const p = APP.getActiveProfile();
@@ -428,7 +431,7 @@
   }
 
   /* =========================================================================
-     5. УНИКАЛЬНЫЙ ЭТАП: ТАНКОВЫЙ ПРИЦЕЛ 2027 (ВАДИМ)
+     5. ТАНКОВЫЙ ПРИЦЕЛ 2027 (ВАДИМ)
   ========================================================================= */
   function renderTank(cfg, num, total) {
     const p = APP.getActiveProfile();
@@ -535,7 +538,7 @@
   }
 
   /* =========================================================================
-     6. УНИКАЛЬНЫЙ ЭТАП: АНТИСТРЕСС-ПУЗЫРИ И ГИРЛЯНДА (ЛАДА)
+     6. АНТИСТРЕСС-ПУЗЫРИ И ГИРЛЯНДА (ЛАДА)
   ========================================================================= */
   function renderBubbles(cfg, num, total) {
     const items = Array.isArray(cfg.items) ? cfg.items : [];
@@ -625,13 +628,14 @@
   }
 
   /* =========================================================================
-     7. УНИКАЛЬНЫЙ ЭТАП: МОНТАЖНЫЙ СТОЛ 2026 (ЛЕРА)
+     7. МОНТАЖНЫЙ СТОЛ 2026 (ЛЕРА) — С ФИКСОМ ДВОЙНОГО ТАПА
   ========================================================================= */
   function renderFilm(cfg, num, total) {
     const p = APP.getActiveProfile();
     const cards = Array.isArray(cfg.cards) ? cfg.cards : [];
     let idx = 0;
     let stubbornHits = 0;
+    let busy = false;
 
     APP.armIdleHelp(
       cfg.helpText || "Смахивай лишние сцены 2026-го в сторону или жми кнопку «Вырезать сцену». Последняя сцена упрямая — дожимай её несколько раз!",
@@ -661,6 +665,7 @@
     const countEl = document.getElementById("filmCount");
 
     function drawFrame() {
+      busy = false;
       countEl.textContent = `${idx}/${cards.length}`;
       if (idx >= cards.length) {
         APP.SFX.sonar();
@@ -686,7 +691,7 @@
     }
 
     function cutScene(dir) {
-      if (idx >= cards.length) return;
+      if (busy || idx >= cards.length) return;
       APP.SFX.unlock();
       const item = cards[idx];
       const cardEl = document.getElementById("activeFilmCard");
@@ -701,6 +706,7 @@
         return;
       }
 
+      busy = true;
       APP.SFX.shred();
       APP.haptic("medium");
       noteEl.className = "stage-note ok";
@@ -713,7 +719,7 @@
       }
 
       idx++;
-      setTimeout(drawFrame, 260);
+      setTimeout(drawFrame, 270);
     }
 
     document.getElementById("filmCutBtn").addEventListener("click", () => cutScene("right"));
@@ -721,7 +727,544 @@
   }
 
   /* =========================================================================
-     8. УНИКАЛЬНЫЙ ЭТАП: ВЫБОР ФИЛЬМА ЗА 10 СЕКУНД (ДИМА)
+     8. НОВАЯ МЕХАНИКА: СОТРИ ИНЕЙ СО СТЕКЛА (ДИМА, ЛАДА, ЛЕРА) + ПАСХАЛКА #2
+  ========================================================================= */
+  function renderFrost(cfg, num, total) {
+    let clueFound = false;
+    let isDown = false;
+    let lastPt = null;
+    let lastSfx = 0;
+    const centerCells = new Set();
+    const cornerCells = new Set();
+
+    APP.armIdleHelp(
+      cfg.helpText || "Просто потри пальцем (или мышкой) центр заиндевевшего стекла, чтобы увидеть подсказку. А в правом нижнем углу спрятана пасхалка!",
+      () => {
+        APP.closeChampagneHelp();
+        const cv = document.getElementById("frostCanvas");
+        if (cv) {
+          const fctx = cv.getContext("2d");
+          if (fctx) fctx.clearRect(0, 0, cv.width, cv.height);
+        }
+        revealClue();
+      }
+    );
+
+    const root = document.getElementById("stageRoot");
+    root.innerHTML = `
+      <section class="card">
+        <div class="badge">${APP.escapeHtml(badgeText(cfg, num, total, "ЗИМНЕЕ СТЕКЛО"))}</div>
+        <h2 class="stage-title">${APP.escapeHtml(cfg.title || "Сотри иней со стекла")}</h2>
+        <p class="stage-desc">${APP.escapeHtml(cfg.desc || "Протри пальцем заиндевевшее окно, чтобы прочитать скрытую подсказку.")}</p>
+
+        <div class="frost-pad" id="frostPad">
+          <div class="frost-under">
+            <div class="frost-doc">${APP.escapeHtml(cfg.docText)}</div>
+            <div class="frost-clue">✦ ${APP.escapeHtml(cfg.clue)} ✦</div>
+            <div class="frost-secret">🥚 ${APP.escapeHtml(cfg.secretNote)}</div>
+          </div>
+          <canvas class="frost-canvas" id="frostCanvas"></canvas>
+        </div>
+
+        <div id="frostStatus" style="min-height:20px;text-align:center;font-family:var(--font-mono);font-size:12px;color:var(--muted);margin-bottom:10px;">
+          ${APP.escapeHtml(cfg.promptText || "Потри пальцем центр стекла...")}
+        </div>
+        <button type="button" class="btn btn-primary" id="frostNextBtn" disabled>${APP.escapeHtml(cfg.nextBtn || "Дальше →")}</button>
+      </section>
+    `;
+
+    const pad = document.getElementById("frostPad");
+    const cv = document.getElementById("frostCanvas");
+    const statusEl = document.getElementById("frostStatus");
+    const nextBtn = document.getElementById("frostNextBtn");
+    const fctx = cv ? cv.getContext("2d") : null;
+
+    function paintFrost() {
+      if (!cv || !fctx || !pad) return;
+      const rect = pad.getBoundingClientRect();
+      const cw = Math.max(260, Math.floor(rect.width));
+      const ch = Math.max(220, Math.floor(rect.height));
+      cv.width = cw;
+      cv.height = ch;
+
+      fctx.globalCompositeOperation = "source-over";
+      const g = fctx.createLinearGradient(0, 0, cw, ch);
+      g.addColorStop(0, "rgba(205, 232, 250, 0.96)");
+      g.addColorStop(0.5, "rgba(180, 214, 240, 0.95)");
+      g.addColorStop(1, "rgba(195, 224, 246, 0.96)");
+      fctx.fillStyle = g;
+      fctx.fillRect(0, 0, cw, ch);
+
+      // Морозный узор и кристаллы
+      for (let i = 0; i < 190; i++) {
+        fctx.fillStyle = i % 2 === 0 ? "rgba(255, 255, 255, 0.42)" : "rgba(148, 197, 238, 0.35)";
+        fctx.beginPath();
+        fctx.arc(Math.random() * cw, Math.random() * ch, 1.5 + Math.random() * 5, 0, Math.PI * 2);
+        fctx.fill();
+      }
+      fctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      fctx.lineWidth = 1.2;
+      for (let i = 0; i < 24; i++) {
+        const sx = Math.random() * cw;
+        const sy = Math.random() * ch;
+        const len = 14 + Math.random() * 24;
+        const ang = Math.random() * Math.PI * 2;
+        fctx.beginPath();
+        fctx.moveTo(sx, sy);
+        fctx.lineTo(sx + Math.cos(ang) * len, sy + Math.sin(ang) * len);
+        fctx.stroke();
+      }
+
+      // Надпись-подсказка прямо на инее
+      fctx.fillStyle = "rgba(15, 23, 42, 0.65)";
+      fctx.font = "bold 14px monospace";
+      fctx.textAlign = "center";
+      fctx.fillText(cfg.frostOverlayText || "❄️ ПРОТРИ ИНЕЙ ПАЛЬЦЕМ ❄️", cw / 2, ch / 2 + 5);
+    }
+
+    function revealClue() {
+      if (clueFound) return;
+      clueFound = true;
+      APP.SFX.sonar();
+      APP.haptic("success");
+      statusEl.innerHTML = `<span style="color:#6ee7b7;">✓ Проявлено: ${APP.escapeHtml(cfg.clue)}</span>`;
+      nextBtn.disabled = false;
+    }
+
+    function wipeAt(clientX, clientY) {
+      if (!cv || !fctx) return;
+      const rect = cv.getBoundingClientRect();
+      const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
+      const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
+      const sx = (x / rect.width) * cv.width;
+      const sy = (y / rect.height) * cv.height;
+
+      fctx.globalCompositeOperation = "destination-out";
+      fctx.lineCap = "round";
+      fctx.lineJoin = "round";
+      fctx.lineWidth = 54;
+      fctx.strokeStyle = "rgba(0,0,0,1)";
+      fctx.fillStyle = "rgba(0,0,0,1)";
+
+      if (lastPt) {
+        fctx.beginPath();
+        fctx.moveTo(lastPt.x, lastPt.y);
+        fctx.lineTo(sx, sy);
+        fctx.stroke();
+      } else {
+        fctx.beginPath();
+        fctx.arc(sx, sy, 27, 0, Math.PI * 2);
+        fctx.fill();
+      }
+      lastPt = { x: sx, y: sy };
+
+      const now = performance.now();
+      if (now - lastSfx > 95) {
+        lastSfx = now;
+        APP.SFX.frost();
+      }
+
+      const nx = x / rect.width;
+      const ny = y / rect.height;
+      const cell = `${Math.floor(nx * 10)}_${Math.floor(ny * 8)}`;
+
+      if (nx > 0.16 && nx < 0.84 && ny > 0.36 && ny < 0.82) {
+        centerCells.add(cell);
+        if (centerCells.size >= 5) revealClue();
+      }
+      if (nx > 0.64 && ny > 0.72) {
+        cornerCells.add(cell);
+        if (cornerCells.size >= 2) APP.unlockEgg("uv");
+      }
+    }
+
+    paintFrost();
+
+    cv.addEventListener("pointerdown", e => {
+      APP.SFX.unlock();
+      isDown = true;
+      lastPt = null;
+      try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+      wipeAt(e.clientX, e.clientY);
+    });
+
+    cv.addEventListener("pointermove", e => {
+      if (isDown) wipeAt(e.clientX, e.clientY);
+    });
+
+    function endWipe() { isDown = false; lastPt = null; }
+    cv.addEventListener("pointerup", endWipe);
+    cv.addEventListener("pointercancel", endWipe);
+
+    nextBtn.addEventListener("click", () => {
+      APP.SFX.click();
+      APP.goNextStage();
+    });
+  }
+
+  /* =========================================================================
+     9. НОВАЯ МЕХАНИКА: ПУЛЬТ ТУМБЛЕРОВ «ТИХИЙ РЕЖИМ» (ЛЁША)
+  ========================================================================= */
+  function renderSwitches(cfg, num, total) {
+    const list = Array.isArray(cfg.switches) ? cfg.switches : [];
+    const values = list.map(sw => Boolean(sw.initial));
+    const hits = list.map(() => 0);
+    let unlocked = false;
+
+    APP.armIdleHelp(
+      cfg.helpText || "Переключи тумблеры так, чтобы всё лишнее было ВЫКЛ, а всё нужное семье — ВКЛ. Один назойливый тумблер придётся вырубить несколько раз!",
+      () => {
+        APP.closeChampagneHelp();
+        list.forEach((sw, i) => {
+          values[i] = Boolean(sw.target);
+          hits[i] = 99;
+        });
+        syncUI();
+      }
+    );
+
+    const root = document.getElementById("stageRoot");
+    root.innerHTML = `
+      <section class="card">
+        <div class="badge">${APP.escapeHtml(badgeText(cfg, num, total, "ПУЛЬТ УПРАВЛЕНИЯ"))}</div>
+        <h2 class="stage-title">${APP.escapeHtml(cfg.title)}</h2>
+        <p class="stage-desc">${APP.escapeHtml(cfg.desc)}</p>
+
+        <div class="switch-list" id="switchList">
+          ${list.map((sw, i) => `
+            <div class="switch-row" id="swRow${i}" data-sw="${i}">
+              <div class="switch-info">
+                <div class="switch-label">${APP.escapeHtml(sw.label)}</div>
+                <div class="switch-sub" id="swSub${i}"></div>
+              </div>
+              <button type="button" class="toggle-pill" id="swBtn${i}" aria-label="${APP.escapeHtml(sw.label)}"></button>
+            </div>
+          `).join("")}
+        </div>
+
+        <div class="stage-note" id="swNote"></div>
+        <button type="button" class="btn btn-primary" id="swNextBtn" disabled>${APP.escapeHtml(cfg.nextBtn || "Пульт настроен →")}</button>
+      </section>
+    `;
+
+    const noteEl = document.getElementById("swNote");
+    const nextBtn = document.getElementById("swNextBtn");
+
+    function syncUI() {
+      let okCount = 0;
+      list.forEach((sw, i) => {
+        const val = values[i];
+        const isReady = val === Boolean(sw.target);
+        if (isReady) okCount++;
+
+        const row = document.getElementById(`swRow${i}`);
+        const sub = document.getElementById(`swSub${i}`);
+        const btn = document.getElementById(`swBtn${i}`);
+        if (row) row.classList.toggle("ready", isReady);
+        if (sub) sub.textContent = val ? (sw.subOn || "ВКЛ") : (sw.subOff || "ВЫКЛ");
+        if (btn) {
+          btn.classList.remove("on", "danger-on");
+          if (val) btn.classList.add(sw.target ? "on" : "danger-on");
+        }
+      });
+
+      const allReady = okCount === list.length;
+      if (allReady && !unlocked) {
+        unlocked = true;
+        APP.SFX.sonar();
+        APP.haptic("success");
+        noteEl.className = "stage-note ok";
+        noteEl.textContent = cfg.doneNote || "✓ Всё лишнее вырублено! Включаем нормальный режим 2027.";
+      }
+      nextBtn.disabled = !allReady;
+    }
+
+    list.forEach((sw, i) => {
+      const btn = document.getElementById(`swBtn${i}`);
+      if (!btn) return;
+      btn.addEventListener("click", () => {
+        APP.SFX.unlock();
+        const nextVal = !values[i];
+
+        if (
+          Array.isArray(sw.stubbornReactions) &&
+          nextVal === Boolean(sw.target) &&
+          hits[i] < sw.stubbornReactions.length
+        ) {
+          const msg = sw.stubbornReactions[hits[i]];
+          hits[i]++;
+          values[i] = nextVal;
+          syncUI();
+          APP.SFX.toggle(nextVal);
+
+          setTimeout(() => {
+            values[i] = !nextVal;
+            syncUI();
+            APP.SFX.err();
+            APP.haptic("warning");
+            noteEl.className = "stage-note";
+            noteEl.textContent = msg;
+            triggerShake(document.getElementById(`swRow${i}`));
+          }, 260);
+          return;
+        }
+
+        values[i] = nextVal;
+        APP.SFX.toggle(nextVal);
+        APP.haptic("light");
+        if (nextVal === Boolean(sw.target) && sw.okNote) {
+          noteEl.className = "stage-note ok";
+          noteEl.textContent = sw.okNote;
+        }
+        syncUI();
+      });
+    });
+
+    nextBtn.addEventListener("click", () => {
+      APP.SFX.click();
+      APP.goNextStage();
+    });
+
+    syncUI();
+  }
+
+  /* =========================================================================
+     10. НОВАЯ МЕХАНИКА: КОНСТРУКТОР ИДЕАЛЬНОГО ВЕЧЕРА (ЛАДА)
+  ========================================================================= */
+  function renderBuilder(cfg, num, total) {
+    const ingredients = Array.isArray(cfg.ingredients) ? cfg.ingredients : [];
+    const needCount = Number(cfg.slotsCount) || 4;
+    const picked = [];
+
+    APP.armIdleHelp(
+      cfg.helpText || `Выбери ${needCount} приятных ингредиента для идеального вечера в 2027-м — лишние загоны и пробки сразу отскочат!`,
+      () => {
+        APP.closeChampagneHelp();
+        ingredients.forEach((ing, i) => {
+          if (ing.good && picked.length < needCount && !picked.includes(i)) picked.push(i);
+        });
+        syncBuilder();
+      }
+    );
+
+    const root = document.getElementById("stageRoot");
+    root.innerHTML = `
+      <section class="card">
+        <div class="badge">${APP.escapeHtml(badgeText(cfg, num, total, "КОНСТРУКТОР УЮТА"))}</div>
+        <h2 class="stage-title">${APP.escapeHtml(cfg.title)}</h2>
+        <p class="stage-desc">${APP.escapeHtml(cfg.desc)}</p>
+
+        <div class="formula-box">
+          <div style="font-family:var(--font-mono);font-size:11px;color:#fde68a;text-align:center;" id="formulaHead">
+            ФОРМУЛА 2027 (0/${needCount})
+          </div>
+          <div class="formula-slots" id="formulaSlots"></div>
+        </div>
+
+        <div class="ing-grid" id="ingGrid">
+          ${ingredients.map((ing, i) => `
+            <button type="button" class="ing-chip" data-ing="${i}">${APP.escapeHtml(ing.label)}</button>
+          `).join("")}
+        </div>
+
+        <div class="stage-note" id="builderNote"></div>
+        <button type="button" class="btn btn-primary" id="builderNextBtn" disabled>${APP.escapeHtml(cfg.nextBtn || "Формула готова →")}</button>
+      </section>
+    `;
+
+    const headEl = document.getElementById("formulaHead");
+    const slotsEl = document.getElementById("formulaSlots");
+    const noteEl = document.getElementById("builderNote");
+    const nextBtn = document.getElementById("builderNextBtn");
+
+    function syncBuilder() {
+      headEl.textContent = `${cfg.formulaLabel || "ФОРМУЛА 2027"} (${picked.length}/${needCount})`;
+      let html = "";
+      for (let i = 0; i < needCount; i++) {
+        if (i < picked.length) {
+          const ing = ingredients[picked[i]];
+          html += `<div class="formula-slot filled">${APP.escapeHtml(ing.shortLabel || ing.label)}</div>`;
+        } else {
+          html += `<div class="formula-slot">Слот #${i + 1}</div>`;
+        }
+      }
+      slotsEl.innerHTML = html;
+
+      document.querySelectorAll("#ingGrid .ing-chip").forEach(btn => {
+        btn.classList.toggle("picked", picked.includes(Number(btn.dataset.ing)));
+      });
+
+      if (picked.length >= needCount) {
+        nextBtn.disabled = false;
+      }
+    }
+
+    document.querySelectorAll("#ingGrid .ing-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        APP.SFX.unlock();
+        const i = Number(btn.dataset.ing);
+        if (picked.includes(i) || picked.length >= needCount) return;
+        const ing = ingredients[i];
+
+        if (!ing.good) {
+          APP.SFX.err();
+          APP.haptic("warning");
+          noteEl.className = "stage-note";
+          noteEl.textContent = ing.reply || "Не-не, такое в идеальный вечер не кладём!";
+          triggerShake(btn);
+          return;
+        }
+
+        picked.push(i);
+        APP.SFX.pop();
+        APP.haptic("light");
+        noteEl.className = "stage-note ok";
+        noteEl.textContent = ing.reply || "Отличный выбор!";
+
+        const rect = btn.getBoundingClientRect();
+        APP.BG.paperBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, "#fbbf24");
+
+        syncBuilder();
+        if (picked.length >= needCount) {
+          APP.SFX.sonar();
+          APP.haptic("success");
+        }
+      });
+    });
+
+    nextBtn.addEventListener("click", () => {
+      APP.SFX.click();
+      APP.goNextStage();
+    });
+
+    syncBuilder();
+  }
+
+  /* =========================================================================
+     11. НОВАЯ МЕХАНИКА: НОВОГОДНИЙ ТВ-ПУЛЬТ (ЛАДА И ЛЕРА) + ПАСХАЛКА #3
+  ========================================================================= */
+  function renderTv(cfg, num, total) {
+    const channels = Array.isArray(cfg.channels) ? cfg.channels : [];
+    const secretCh = Number(cfg.secretChannel) || 99;
+    const hintCh = secretCh - 1;
+    const watched = new Set();
+    let currentCh = channels.length ? Number(channels[0].num) : 1;
+
+    APP.armIdleHelp(
+      cfg.helpText || `Пощёлкай все три главных канала (${channels.map(c => c.num).join(", ")}), чтобы узнать пароль. А на канале ${secretCh} спрятана пасхалка!`,
+      () => {
+        APP.closeChampagneHelp();
+        channels.forEach(c => watched.add(Number(c.num)));
+        if (channels.length) tune(Number(channels[channels.length - 1].num), false);
+      }
+    );
+
+    const root = document.getElementById("stageRoot");
+    root.innerHTML = `
+      <section class="card">
+        <div class="badge">${APP.escapeHtml(badgeText(cfg, num, total, "НОВОГОДНИЙ ЭФИР"))}</div>
+        <h2 class="stage-title">${APP.escapeHtml(cfg.title || "Новогодний ТВ-пульт")}</h2>
+        <p class="stage-desc">${APP.escapeHtml(cfg.desc || "Попереключай каналы пультом, чтобы посмотреть выпуски на 2027 год и узнать пароль.")}</p>
+
+        <div class="tv-frame">
+          <div class="tv-screen" id="tvScreen">
+            <div class="tv-ch-badge" id="tvChBadge">CH 01</div>
+            <div class="tv-title" id="tvTitle">Настройка...</div>
+            <div class="tv-text" id="tvText">...</div>
+          </div>
+        </div>
+
+        <div class="tv-remote">
+          <div class="tv-preset-row" id="tvPresets">
+            ${channels.map(c => `
+              <button type="button" class="tv-ch-btn" data-ch="${c.num}">CH ${String(c.num).padStart(2, "0")}</button>
+            `).join("")}
+            <button type="button" class="tv-ch-btn secret" data-ch="${hintCh}">CH ${hintCh}</button>
+          </div>
+          <div class="tv-manual-row">
+            <button type="button" class="step-btn" id="tvMinus">−</button>
+            <input type="number" class="cyber-input" id="tvInput" min="1" max="99" placeholder="Канал 01–99..." style="text-align:center;" />
+            <button type="button" class="btn btn-ghost btn-sm" id="tvGoBtn" style="width:auto;padding:10px 13px;">ОК</button>
+            <button type="button" class="step-btn" id="tvPlus">+</button>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="tvNextBtn" disabled>${APP.escapeHtml(cfg.nextBtn || "Перейти к паролю →")}</button>
+      </section>
+    `;
+
+    const screen = document.getElementById("tvScreen");
+    const badgeEl = document.getElementById("tvChBadge");
+    const titleEl = document.getElementById("tvTitle");
+    const textEl = document.getElementById("tvText");
+    const inputEl = document.getElementById("tvInput");
+    const nextBtn = document.getElementById("tvNextBtn");
+
+    function tune(chNum, withSound) {
+      const n = Math.max(1, Math.min(99, Math.round(Number(chNum) || 1)));
+      currentCh = n;
+      if (inputEl) inputEl.value = String(n);
+
+      if (withSound) {
+        APP.SFX.unlock();
+        APP.SFX.tvZap();
+        APP.haptic("light");
+      }
+
+      if (screen) {
+        screen.classList.remove("zapping");
+        void screen.offsetWidth;
+        screen.classList.add("zapping");
+      }
+
+      const mainCh = channels.find(c => Number(c.num) === n);
+      if (n === secretCh) {
+        badgeEl.textContent = `🥚 CH ${secretCh} · СЕКРЕТНЫЙ ЭФИР`;
+        titleEl.textContent = cfg.secretTitle || "Тайная трансляция 2027";
+        textEl.textContent = cfg.secretText || "Секретный канал найден!";
+        APP.unlockEgg("radio");
+      } else if (mainCh) {
+        badgeEl.textContent = `📺 CH ${String(n).padStart(2, "0")} · В ЭФИРЕ`;
+        titleEl.textContent = mainCh.title;
+        textEl.textContent = mainCh.text;
+        if (!watched.has(n)) {
+          watched.add(n);
+          if (withSound) { APP.SFX.sonar(); APP.haptic("success"); }
+        }
+      } else if (n === hintCh) {
+        badgeEl.textContent = `📡 CH ${hintCh} · ПОМЕХИ`;
+        titleEl.textContent = "Сплошной новогодний снег...";
+        textEl.textContent = cfg.hintChText || "Ничего не ловит... хотя кажется, на самом следующем канале (+) кто-то шепчет!";
+      } else {
+        badgeEl.textContent = `📡 CH ${String(n).padStart(2, "0")} · НЕТ СИГНАЛА`;
+        titleEl.textContent = "Праздничная профилактика";
+        textEl.textContent = cfg.idleText || "Здесь пока крутят «Иронию судьбы» по сотому кругу. Попробуй кнопки каналов ниже!";
+      }
+
+      document.querySelectorAll("#tvPresets .tv-ch-btn").forEach(b => {
+        const bNum = Number(b.dataset.ch);
+        b.classList.toggle("active", bNum === n);
+        b.classList.toggle("found", watched.has(bNum));
+      });
+
+      const lastMain = channels.length ? Number(channels[channels.length - 1].num) : 0;
+      if (watched.has(lastMain)) nextBtn.disabled = false;
+    }
+
+    document.querySelectorAll("#tvPresets .tv-ch-btn").forEach(b => {
+      b.addEventListener("click", () => tune(Number(b.dataset.ch), true));
+    });
+    document.getElementById("tvMinus").addEventListener("click", () => tune(currentCh - 1, true));
+    document.getElementById("tvPlus").addEventListener("click", () => tune(currentCh + 1, true));
+    document.getElementById("tvGoBtn").addEventListener("click", () => tune(inputEl.value, true));
+    inputEl.addEventListener("keydown", e => { if (e.key === "Enter") tune(inputEl.value, true); });
+    nextBtn.addEventListener("click", () => { APP.SFX.click(); APP.goNextStage(); });
+
+    tune(currentCh, false);
+  }
+
+  /* =========================================================================
+     12. ВЫБОР ФИЛЬМА ЗА 10 СЕКУНД (ДИМА)
   ========================================================================= */
   function renderMovie(cfg, num, total) {
     const options = Array.isArray(cfg.options) ? cfg.options : [];
@@ -816,7 +1359,7 @@
   }
 
   /* =========================================================================
-     9. УНИКАЛЬНЫЙ ЭТАП: МИНИ-ДИАЛОГ ОТ ПЕРВОГО ЛИЦА
+     13. МИНИ-ДИАЛОГ ОТ ПЕРВОГО ЛИЦА
   ========================================================================= */
   function renderDialogue(cfg, num, total) {
     const sender = cfg.sender || "Автор";
@@ -901,7 +1444,7 @@
   }
 
   /* =========================================================================
-     10. УНИКАЛЬНЫЙ ЭТАП: ЗОЛОТОЙ ГАЧАПОН 2027 (ЛЕРА)
+     14. ЗОЛОТОЙ ГАЧАПОН 2027 (ЛЕРА)
   ========================================================================= */
   function renderGacha(cfg, num, total) {
     const capsules = Array.isArray(cfg.capsules) ? cfg.capsules : [];
@@ -987,7 +1530,7 @@
   }
 
   /* =========================================================================
-     11. УФ-СКАНЕР (С ФИКСОМ ПОД iOS + ПАСХАЛКА #2)
+     15. УФ-СКАНЕР (ЛЁША, ВАДИМ) + ПАСХАЛКА #2
   ========================================================================= */
   function renderUv(cfg, num, total) {
     let clueFound = false;
@@ -1082,7 +1625,7 @@
   }
 
   /* =========================================================================
-     12. КАЛИБРОВКА (ВОЛНА ИЛИ ТАХОМЕТР BMW)
+     16. КАЛИБРОВКА (ВОЛНА ИЛИ ТАХОМЕТР BMW)
   ========================================================================= */
   function renderCalibration(cfg, num, total) {
     const p = APP.getActiveProfile();
@@ -1184,34 +1727,27 @@
       const aligned = cal.every((c, i) => Math.abs(vals[i] - c.target) <= (c.tolerance || 10));
 
       if (isTach) {
-        // Тахометр BMW для Вадима
         const cx = cw / 2;
         const cy = ch - 18;
         const r = Math.min(cw * 0.38, ch - 30);
-        const startA = Math.PI;
-        const endA = Math.PI * 2;
 
-        // Базовая дуга
         octx.lineWidth = 10;
         octx.lineCap = "round";
         octx.strokeStyle = "rgba(148,163,184,0.2)";
         octx.beginPath();
-        octx.arc(cx, cy, r, startA, endA);
+        octx.arc(cx, cy, r, Math.PI, Math.PI * 2);
         octx.stroke();
 
-        // Оптимальная зелёная зона
         octx.strokeStyle = "rgba(52, 211, 153, 0.55)";
         octx.beginPath();
         octx.arc(cx, cy, r, Math.PI * 1.68, Math.PI * 1.88);
         octx.stroke();
 
-        // Красная зона
         octx.strokeStyle = "rgba(251, 113, 133, 0.5)";
         octx.beginPath();
         octx.arc(cx, cy, r, Math.PI * 1.9, Math.PI * 2);
         octx.stroke();
 
-        // Стрелка
         const avg = vals.reduce((a, b) => a + b, 0) / Math.max(1, vals.length);
         const jitter = aligned ? Math.sin(phase * 2) * 0.01 : Math.sin(phase * 5) * err * 0.14;
         const needleA = Math.PI + (avg / 100) * Math.PI + jitter;
@@ -1233,7 +1769,6 @@
         octx.fillStyle = aligned ? "#6ee7b7" : "#93c5fd";
         octx.fillText(aligned ? "CHECK ENGINE: OFF ✓" : `RPM: ${Math.round(800 + avg * 62)}`, cx, cy - r * 0.42);
       } else {
-        // Живой осциллограф
         octx.strokeStyle = "rgba(148,163,184,0.12)";
         octx.lineWidth = 1;
         octx.beginPath();
@@ -1279,7 +1814,7 @@
   }
 
   /* =========================================================================
-     13. РАДИОПЕРЕХВАТ (ЗАСЕЧКИ + АВТОЗАТУХАНИЕ ШУМА + ПАСХАЛКА #3)
+     17. РАДИОПЕРЕХВАТ (ДИМА, ЛЁША, ВАДИМ) + ПАСХАЛКА #3
   ========================================================================= */
   function renderRadio(cfg, num, total) {
     const p = APP.getActiveProfile();
@@ -1431,9 +1966,10 @@
   }
 
   /* =========================================================================
-     14. ХРОНО-ТЕРМИНАЛ / ПУЛЬТ (ПАСХАЛКА #4)
+     18. ТЕРМИНАЛ / УЮТНАЯ ШКАТУЛКА (ПАСХАЛКА #4)
   ========================================================================= */
   function renderTerminal(cfg, num, total) {
+    const isCozy = cfg.style === "cozy";
     const codeword = APP.normalizeCmd(cfg.codeword || "2027");
     const aliases = Array.isArray(cfg.aliases) ? cfg.aliases.map(a => APP.normalizeCmd(a)).filter(Boolean) : [];
     const customCmds = {};
@@ -1443,7 +1979,7 @@
     let fails = 0;
 
     APP.armIdleHelp(
-      cfg.helpText || `Подсказка к паролю: ${cfg.hint} (а ещё здесь работают секретные команды: coffee, matrix, sudo, olivier!)`,
+      cfg.helpText || `Подсказка к паролю: ${cfg.hint} (а ещё здесь работают секретные слова: coffee, matrix, sudo, olivier!)`,
       () => {
         APP.closeChampagneHelp();
         const inp = document.getElementById("termInput");
@@ -1457,19 +1993,19 @@
     const root = document.getElementById("stageRoot");
     root.innerHTML = `
       <section class="card">
-        <div class="badge">${APP.escapeHtml(badgeText(cfg, num, total, "ТЕРМИНАЛ"))}</div>
+        <div class="badge">${APP.escapeHtml(badgeText(cfg, num, total, isCozy ? "КОДОВЫЙ ЗАМОК" : "ТЕРМИНАЛ"))}</div>
         <h2 class="stage-title">${APP.escapeHtml(cfg.title || "Кодовое слово")}</h2>
-        <p class="stage-desc">${APP.escapeHtml(cfg.desc || "Введи пароль из главного радиоэфира, чтобы перейти к запуску 2027 года.")}</p>
+        <p class="stage-desc">${APP.escapeHtml(cfg.desc || "Введи пароль с прошлого этапа, чтобы перейти к запуску 2027 года.")}</p>
 
-        <div class="term-box" id="termBox"></div>
+        <div class="${isCozy ? "cozy-term-box" : "term-box"}" id="termBox"></div>
 
         <div class="term-input-row">
-          <input type="text" class="cyber-input" id="termInput" placeholder="${APP.escapeHtml(cfg.placeholder || "Введи пароль или help...")}" autocomplete="off" />
-          <button type="button" class="btn btn-primary btn-sm" id="termSendBtn" style="width:auto;padding:0 16px;">Ввод</button>
+          <input type="text" class="cyber-input" id="termInput" placeholder="${APP.escapeHtml(cfg.placeholder || (isCozy ? "Напиши кодовое слово..." : "Введи пароль или help..."))}" autocomplete="off" />
+          <button type="button" class="btn btn-primary btn-sm" id="termSendBtn" style="width:auto;padding:0 16px;">${isCozy ? "Открыть" : "Ввод"}</button>
         </div>
         <div style="display:flex;gap:8px;">
           <button type="button" class="btn btn-ghost btn-sm" id="termHintBtn">💡 Подсказка</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="termHelpBtn">⌨️ help</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="termHelpBtn">${isCozy ? "✨ Секретные слова" : "⌨️ help"}</button>
         </div>
       </section>
     `;
@@ -1479,13 +2015,17 @@
 
     function addLine(txt, cls) {
       const div = document.createElement("div");
-      div.className = "term-line" + (cls ? ` ${cls}` : "");
+      if (isCozy) {
+        div.className = "cozy-line" + (cls ? ` ${cls}` : "");
+      } else {
+        div.className = "term-line" + (cls ? ` ${cls}` : "");
+      }
       div.textContent = txt;
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
     }
 
-    addLine(cfg.welcome || "23:59:59 // Введи пароль из радио (или help):", "sys");
+    addLine(cfg.welcome || "23:59:59 // Введи пароль (или help):", isCozy ? "" : "sys");
 
     function execCommand() {
       APP.SFX.unlock();
@@ -1493,7 +2033,7 @@
       if (!raw) return;
       const cmd = APP.normalizeCmd(raw);
       input.value = "";
-      addLine(`> ${raw}`);
+      addLine(isCozy ? raw : `> ${raw}`, isCozy ? "user" : "");
       APP.SFX.keyBeep();
 
       if (cmd === codeword || aliases.includes(cmd)) {
@@ -1505,7 +2045,7 @@
       }
 
       if (cmd === "help") {
-        addLine(cfg.helpCmdText || "Секретные команды: coffee, matrix, sudo, olivier — попробуй любую! А для прохода введи пароль из радио.", "sys");
+        addLine(cfg.helpCmdText || "Секретные слова: coffee, matrix, sudo, olivier — попробуй любое! А для прохода введи пароль с прошлого этапа.", isCozy ? "" : "sys");
         return;
       }
 
@@ -1541,7 +2081,7 @@
       fails++;
       APP.SFX.err();
       APP.haptic("error");
-      addLine(`✕ «${raw}» не подошло. Глянь главный сигнал в радио или жми «Подсказка».`, "err");
+      addLine(`✕ «${raw}» не подошло. Глянь главный сигнал на прошлом этапе или жми «Подсказка».`, "err");
       if (fails >= 3) APP.showChampagneButtonNow();
     }
 
@@ -1549,7 +2089,7 @@
     input.addEventListener("keydown", e => { if (e.key === "Enter") execCommand(); });
     document.getElementById("termHintBtn").addEventListener("click", () => {
       APP.SFX.click();
-      addLine(`💡 Подсказка: ${cfg.hint}`, "sys");
+      addLine(`💡 Подсказка: ${cfg.hint}`, isCozy ? "" : "sys");
     });
     document.getElementById("termHelpBtn").addEventListener("click", () => {
       input.value = "help";
@@ -1558,10 +2098,24 @@
   }
 
   /* =========================================================================
-     15. ФИНАЛЬНЫЙ РЕАКТОР / ENGINE START
+     19. ФИНАЛЬНЫЙ РЕАКТОР (ENGINE START / ЁЛКА / КИНО-ХЛОПУШКА / ПРИНТЕР)
   ========================================================================= */
   function renderReactor(cfg, num, total) {
-    const isEngine = cfg.style === "engine";
+    const style = cfg.style || "default";
+    const styleClassMap = {
+      engine: "engine-start",
+      tree: "tree",
+      clapper: "clapper",
+      printer: "printer"
+    };
+    const idleTextMap = {
+      engine: "START",
+      tree: "🎄",
+      clapper: "🎬",
+      printer: "🖨️"
+    };
+    const extraCls = styleClassMap[style] || "";
+    const idleText = cfg.idleText || idleTextMap[style] || "0%";
 
     APP.armIdleHelp(
       cfg.helpText || "Просто зажми круглую кнопку пальцем (или мышкой) и держи 2 секунды до 100%!",
@@ -1574,17 +2128,17 @@
     const root = document.getElementById("stageRoot");
     root.innerHTML = `
       <section class="card" style="text-align:center;">
-        <div class="badge gold">${APP.escapeHtml(badgeText(cfg, num, total, isEngine ? "ENGINE START" : "ФИНАЛЬНЫЙ ЗАПУСК"))}</div>
+        <div class="badge gold">${APP.escapeHtml(badgeText(cfg, num, total, "ФИНАЛЬНЫЙ ЗАПУСК"))}</div>
         <h2 class="stage-title">${APP.escapeHtml(cfg.title || "Переключаем на 2027")}</h2>
         <p class="stage-desc">${APP.escapeHtml(cfg.desc || "Удерживай кнопку пару секунд, чтобы перевести часы с 23:59:59 на 00:00:00!")}</p>
 
         <div class="reactor-zone">
-          <button type="button" class="reactor-btn ${isEngine ? "engine-start" : ""}" id="reactorBtn">
+          <button type="button" class="reactor-btn ${extraCls}" id="reactorBtn">
             <svg class="reactor-svg" viewBox="0 0 180 180">
               <circle cx="90" cy="90" r="82" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="8"></circle>
               <circle id="reactorArc" cx="90" cy="90" r="82" fill="none" stroke="var(--gold)" stroke-width="8" stroke-linecap="round" stroke-dasharray="515.22" stroke-dashoffset="515.22"></circle>
             </svg>
-            <div class="reactor-pct" id="reactorPct">${isEngine ? "START" : "0%"}</div>
+            <div class="reactor-pct" id="reactorPct">${APP.escapeHtml(idleText)}</div>
             <div class="reactor-lbl">${APP.escapeHtml(cfg.btnLabel || "УДЕРЖИВАЙ")}</div>
           </button>
           <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">${APP.escapeHtml(cfg.holdHint || "УДЕРЖИВАЙ 2.2 СЕКУНДЫ")}</div>
@@ -1601,11 +2155,24 @@
     let lastTick = 0;
     let done = false;
 
+    function formatProgress(pct) {
+      if (style === "clapper") {
+        if (pct < 33) return "3...";
+        if (pct < 66) return "2...";
+        if (pct < 96) return "1...";
+        return "МОТОР!";
+      }
+      if (style === "printer") {
+        return `${Math.round(25 + pct * 1.85)}°C`;
+      }
+      return `${Math.floor(pct)}%`;
+    }
+
     function step(ts) {
       if (!holding || done) return;
       const pct = Math.min(100, ((ts - startTs) / 2200) * 100);
       arc.style.strokeDashoffset = String(circ * (1 - pct / 100));
-      pctEl.textContent = `${Math.floor(pct)}%`;
+      pctEl.textContent = formatProgress(pct);
 
       if (ts - lastTick > 180) {
         lastTick = ts;
@@ -1638,7 +2205,7 @@
       holding = false;
       btn.classList.remove("holding");
       arc.style.strokeDashoffset = String(circ);
-      pctEl.textContent = isEngine ? "START" : "0%";
+      pctEl.textContent = idleText;
     }
 
     btn.addEventListener("pointerdown", startHold);
@@ -1648,7 +2215,7 @@
   }
 
   /* =========================================================================
-     16. ФИНАЛ (00:00:00), БОНУСЫ, 100% КОНЦОВКА И АРХИВ
+     20. ФИНАЛ (00:00:00), БОНУСЫ, 100% КОНЦОВКА И АРХИВ
   ========================================================================= */
   function renderFinale() {
     const p = APP.getActiveProfile();
@@ -1768,6 +2335,10 @@
     tank: renderTank,
     bubbles: renderBubbles,
     film: renderFilm,
+    frost: renderFrost,
+    switches: renderSwitches,
+    builder: renderBuilder,
+    tv: renderTv,
     movie: renderMovie,
     dialogue: renderDialogue,
     gacha: renderGacha,
