@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>23:59:59</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/styles.css" />
+
+  <!-- Официальный Telegram Web App SDK (defer гарантирует готовность до запуска js/core.js) -->
+  <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+
+  <!-- Конфиг и отдельные профили друзей -->
+  <script src="js/config.js" defer></script>
+  <script src="profiles/dima.js" defer></script>
+  <script src="profiles/lesha.js" defer></script>
+  <script src="profiles/vadik.js" defer></script>
+  <script src="profiles/lada.js" defer></script>
+  <script src="profiles/lera.js" defer></script>
+
+  <!-- Ядро, этапы и компактная панель разработчика -->
+  <script src="js/core.js" defer></script>
+  <script src="js/stages.js" defer></script>
+  <script src="js/dev.js" defer></script>
+</head>
+<body>
+  <canvas id="bgCanvas"></canvas>
+
+  <!-- Панель разработчика (видна ТОЛЬКО админу 197939543 или при DEV_BROWSER_PREVIEW = true вне Telegram) -->
+  <div id="devBarWrap">
+    <div class="dev-bar-inner">
+      <div class="dev-top-row">
+        <span class="dev-title" id="devTitle">🛠️ DEV MODE · 23:59:59 v5.0</span>
+        <button type="button" class="dev-btn" id="devToggleBtn">Свернуть</button>
+      </div>
+      <div class="dev-body" id="devBody">
+        <div class="dev-row" id="devPersonaRow"></div>
+        <div class="dev-row" id="devStageRow"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell" id="appShell">
+    <header class="top-header">
+      <div class="header-left">
+        <div class="header-agent" id="headerAgent">Инициализация...</div>
+        <div class="progress-pills" id="progressPills"></div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="icon-pill" id="eggsBtn" title="Найденные пасхалки">🥚 <span id="eggsCount">0/6</span></button>
+        <button type="button" class="icon-pill" id="soundBtn" title="Вкл/выкл звук">🔊</button>
+      </div>
+    </header>
+
+    <main id="stageRoot"></main>
+
+    <footer class="app-footer">
+      <span id="footerContext">23:59:59 · КАНУН 2027</span>
+      <button type="button" class="ver-btn" id="versionBtn">23:59:59 · v5.0</button>
+    </footer>
+  </div>
+
+  <button type="button" id="champagneBtn">🥂 Подсказка</button>
+  <div id="toast"></div>
+
+  <!-- Катсцена перехода 23:59:59 -> 00:00:00 -->
+  <div id="midnightOverlay" aria-hidden="true">
+    <div class="mc-clock glitch" id="mcClock">23:59:59</div>
+    <div class="mc-sub" id="mcSub">ПЕРЕКЛЮЧАЕМ КАЛЕНДАРЬ...</div>
+  </div>
+
+  <!-- Модалка: Помощь «После шампанского» -->
+  <div class="modal-backdrop" id="helpModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">🥂 Помощь «После шампанского»</h3>
+        <button type="button" class="modal-close" data-close="helpModal">✕</button>
+      </div>
+      <p id="helpText" style="margin:0 0 14px;font-size:14px;line-height:1.55;color:#cbd5e1;"></p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button type="button" class="btn btn-gold btn-sm" id="helpAutoBtn">✨ Авто-помощь (пройти этот шаг)</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-close="helpModal">Я сам(а) справлюсь!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модалка: Коллекция пасхалок -->
+  <div class="modal-backdrop" id="eggsModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">🥚 Коллекция пасхалок (0/6)</h3>
+        <button type="button" class="modal-close" data-close="eggsModal">✕</button>
+      </div>
+      <div id="eggsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- Модалка: Диагностика (Пасхалка #5) -->
+  <div class="modal-backdrop" id="diagModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">🧪 Секретная диагностика v5.0</h3>
+        <button type="button" class="modal-close" data-close="diagModal">✕</button>
+      </div>
+      <pre id="diagPre" class="diag-pre"></pre>
+    </div>
+  </div>
+
+  <!-- Модалка: Открытка PNG 1080×1480 -->
+  <div class="modal-backdrop" id="pngModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">🖼️ Открытка 00:00:00 (PNG)</h3>
+        <button type="button" class="modal-close" data-close="pngModal">✕</button>
+      </div>
+      <img id="pngPreviewImg" alt="Новогодняя открытка 2027" />
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button type="button" class="btn btn-gold btn-sm" id="pngShareBtn">📤 Поделиться / Сохранить</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="pngDownloadBtn">⬇️ Скачать PNG-файл</button>
+        <p style="margin:0;font-size:11.5px;color:var(--muted);text-align:center;">
+          В Telegram на телефоне можно нажать «Поделиться» или зажать картинку пальцем → «Сохранить».
+        </p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
