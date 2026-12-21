@@ -105,6 +105,12 @@
         try { if (ctx && ctx.state === "running") ctx.suspend().catch(() => {}); } catch (e) {}
       },
       click() { tone(520, 0.05, "triangle", 0.06, 360); },
+      toggle(isOn) { tone(isOn ? 620 : 340, 0.06, "triangle", 0.075, isOn ? 880 : 210); },
+      tvZap() {
+        tone(220, 0.05, "square", 0.045, 760);
+        setTimeout(() => tone(520, 0.05, "triangle", 0.04, 300), 35);
+      },
+      frost() { tone(1280 + Math.random() * 420, 0.03, "sine", 0.018, 900); },
       lockTick() { tone(880, 0.07, "sine", 0.075, 1180); },
       keyBeep() { tone(740, 0.04, "square", 0.035); },
       err() { tone(180, 0.16, "sawtooth", 0.07, 110); },
@@ -124,9 +130,7 @@
         tone(920, 0.18, "sawtooth", 0.07, 320);
         setTimeout(() => tone(540, 0.12, "triangle", 0.05, 1180), 70);
       },
-      pop() {
-        tone(420, 0.08, "sine", 0.09, 780);
-      },
+      pop() { tone(420, 0.08, "sine", 0.09, 780); },
       gacha() {
         [440, 554, 659, 880].forEach((f, i) => {
           setTimeout(() => tone(f, 0.1, "triangle", 0.075), i * 65);
@@ -205,11 +209,12 @@
   })();
 
   /* =========================================================================
-     3. ФОНОВЫЙ CANVAS (СНЕГ, КОНФЕТТИ И САЛЮТЫ)
+     3. ФОНОВЫЙ CANVAS (4 РЕЖИМА АТМОСФЕРЫ + КОНФЕТТИ + САЛЮТЫ)
   ========================================================================= */
   const BG = (() => {
     let canvas, ctx, w = 360, h = 640;
-    const flakes = [];
+    let mode = "snow"; // "snow" | "sparks" | "bokeh" | "stars"
+    const ambient = [];
     const sparks = [];
     const papers = [];
 
@@ -219,6 +224,52 @@
       h = window.innerHeight || 640;
       canvas.width = w;
       canvas.height = h;
+    }
+
+    function seedAmbient() {
+      ambient.length = 0;
+      const count = mode === "bokeh" ? 26 : (mode === "sparks" ? 42 : 48);
+      for (let i = 0; i < count; i++) {
+        if (mode === "bokeh") {
+          const cols = ["rgba(251, 113, 133, 0.22)", "rgba(251, 191, 36, 0.2)", "rgba(244, 114, 182, 0.16)"];
+          ambient.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: 8 + Math.random() * 18,
+            vy: -(0.18 + Math.random() * 0.42),
+            ph: Math.random() * 6.28,
+            color: cols[i % cols.length]
+          });
+        } else if (mode === "sparks") {
+          const cols = ["rgba(59, 130, 246, 0.55)", "rgba(147, 197, 253, 0.45)", "rgba(251, 191, 36, 0.35)"];
+          ambient.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: 1.2 + Math.random() * 1.8,
+            len: 6 + Math.random() * 14,
+            vx: -(1.2 + Math.random() * 2.2),
+            vy: 0.7 + Math.random() * 1.5,
+            color: cols[i % cols.length]
+          });
+        } else if (mode === "stars") {
+          ambient.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: 1 + Math.random() * 2.2,
+            vy: 0.22 + Math.random() * 0.55,
+            ph: Math.random() * 6.28,
+            isGold: i % 3 === 0
+          });
+        } else {
+          ambient.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: 1 + Math.random() * 2.1,
+            vy: 0.45 + Math.random() * 1.1,
+            ph: Math.random() * 6.28
+          });
+        }
+      }
     }
 
     function spawnPaperBurst(x, y, accent) {
@@ -259,19 +310,86 @@
       }
     }
 
-    function loop() {
+    function loop(ts) {
       if (ctx) {
         ctx.clearRect(0, 0, w, h);
-        ctx.fillStyle = "rgba(226, 232, 240, 0.52)";
-        for (let i = 0; i < flakes.length; i++) {
-          const f = flakes[i];
-          f.y += f.vy;
-          f.x += Math.sin(f.y * 0.015 + f.ph) * 0.45;
-          if (f.y > h + 6) { f.y = -6; f.x = Math.random() * w; }
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fill();
+        const t = (ts || 0) * 0.002;
+
+        // Фоновые частицы выбранной темы
+        if (mode === "bokeh") {
+          for (let i = 0; i < ambient.length; i++) {
+            const b = ambient[i];
+            b.y += b.vy;
+            b.x += Math.sin(t + b.ph) * 0.25;
+            if (b.y < -b.r * 2) { b.y = h + b.r * 2; b.x = Math.random() * w; }
+            const pulse = 0.72 + 0.28 * Math.sin(t * 1.4 + b.ph);
+            ctx.globalAlpha = pulse;
+            ctx.fillStyle = b.color;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        } else if (mode === "sparks") {
+          ctx.lineCap = "round";
+          for (let i = 0; i < ambient.length; i++) {
+            const p = ambient[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            if (p.x < -20 || p.y > h + 20) {
+              p.x = Math.random() * (w + 140);
+              p.y = -10 - Math.random() * 60;
+            }
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = p.r;
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p.x - p.vx * (p.len * 0.35), p.y - p.vy * (p.len * 0.35));
+            ctx.stroke();
+          }
+        } else if (mode === "stars") {
+          for (let i = 0; i < ambient.length; i++) {
+            const s = ambient[i];
+            s.y += s.vy;
+            s.x += Math.sin(s.y * 0.012 + s.ph) * 0.3;
+            if (s.y > h + 8) { s.y = -8; s.x = Math.random() * w; }
+            const tw = 0.45 + 0.55 * Math.abs(Math.sin(t * 1.6 + s.ph));
+            ctx.globalAlpha = tw;
+            ctx.fillStyle = s.isGold ? "#fde68a" : "rgba(226, 232, 240, 0.75)";
+            if (s.isGold) {
+              const sz = s.r * 2.1;
+              ctx.beginPath();
+              ctx.moveTo(s.x, s.y - sz);
+              ctx.lineTo(s.x + sz * 0.32, s.y - sz * 0.32);
+              ctx.lineTo(s.x + sz, s.y);
+              ctx.lineTo(s.x + sz * 0.32, s.y + sz * 0.32);
+              ctx.lineTo(s.x, s.y + sz);
+              ctx.lineTo(s.x - sz * 0.32, s.y + sz * 0.32);
+              ctx.lineTo(s.x - sz, s.y);
+              ctx.lineTo(s.x - sz * 0.32, s.y - sz * 0.32);
+              ctx.closePath();
+              ctx.fill();
+            } else {
+              ctx.beginPath();
+              ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          ctx.globalAlpha = 1;
+        } else {
+          ctx.fillStyle = "rgba(226, 232, 240, 0.52)";
+          for (let i = 0; i < ambient.length; i++) {
+            const f = ambient[i];
+            f.y += f.vy;
+            f.x += Math.sin(f.y * 0.015 + f.ph) * 0.45;
+            if (f.y > h + 6) { f.y = -6; f.x = Math.random() * w; }
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
+
+        // Салюты
         for (let i = sparks.length - 1; i >= 0; i--) {
           const s = sparks[i];
           s.x += s.vx;
@@ -286,6 +404,8 @@
           ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
           ctx.fill();
         }
+
+        // Конфетти
         for (let i = papers.length - 1; i >= 0; i--) {
           const p = papers[i];
           p.x += p.vx;
@@ -303,6 +423,7 @@
           ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
           ctx.restore();
         }
+
         ctx.globalAlpha = 1;
       }
       requestAnimationFrame(loop);
@@ -315,17 +436,14 @@
         ctx = canvas.getContext("2d");
         resize();
         window.addEventListener("resize", resize);
-        flakes.length = 0;
-        for (let i = 0; i < 48; i++) {
-          flakes.push({
-            x: Math.random() * w,
-            y: Math.random() * h,
-            r: 1 + Math.random() * 2.1,
-            vy: 0.45 + Math.random() * 1.1,
-            ph: Math.random() * 6.28
-          });
-        }
+        seedAmbient();
         requestAnimationFrame(loop);
+      },
+      setMode(nextMode) {
+        const clean = ["snow", "sparks", "bokeh", "stars"].includes(nextMode) ? nextMode : "snow";
+        if (clean === mode && ambient.length) return;
+        mode = clean;
+        seedAmbient();
       },
       burst(x, y) {
         spawnFirework(
@@ -519,7 +637,7 @@
 
   function applyTheme() {
     const p = STATE.isStranger
-      ? { accent: "#fb7185", name: "Незнакомец", theme: "stranger", headerLabel: "ДОСТУП ОГРАНИЧЕН" }
+      ? { accent: "#fb7185", name: "Незнакомец", theme: "stranger", bgEffect: "snow", headerLabel: "ДОСТУП ОГРАНИЧЕН" }
       : getActiveProfile();
 
     const root = document.documentElement.style;
@@ -537,11 +655,12 @@
     }
     root.setProperty("--warmth", warmth.toFixed(2));
 
-    // Снимаем старые классы скинов и вешаем актуальный
     const cls = document.body.classList;
     Array.from(cls).forEach(c => { if (c.startsWith("theme-")) cls.remove(c); });
     cls.add(`theme-${p.theme || p.key || "dima"}`);
     cls.toggle("is-finale", STATE.stage === "finale");
+
+    BG.setMode(p.bgEffect || "snow");
 
     const agentEl = document.getElementById("headerAgent");
     if (agentEl) {
@@ -551,6 +670,27 @@
     }
 
     updateHeaderAndProgress();
+  }
+
+  function getEggHintForProfile(eggMeta) {
+    const p = STATE.isStranger ? null : getActiveProfile();
+    if (!p) return eggMeta.hint;
+    if (p.eggHints && p.eggHints[eggMeta.id]) return p.eggHints[eggMeta.id];
+
+    const stages = getStages(p);
+    if (eggMeta.id === "uv") {
+      const hasFrost = stages.some(s => s.type === "frost");
+      return hasFrost
+        ? "Сотри иней в правом нижнем углу стекла на Этапе 2."
+        : "Посвети УФ-фонариком в правый нижний угол бланка на Этапе 2.";
+    }
+    if (eggMeta.id === "radio") {
+      const hasTv = stages.some(s => s.type === "tv");
+      return hasTv
+        ? "Переключи новогодний ТВ-пульт на секретный 99-й канал на Этапе 5."
+        : "Поймай скрытую призрачную волну 99.9 MHz на Этапе 5.";
+    }
+    return eggMeta.hint;
   }
 
   function unlockEgg(id) {
@@ -581,12 +721,13 @@
     if (!list) return;
     list.innerHTML = CFG.EGG_META.map(e => {
       const ok = STATE.foundEggs.includes(e.id);
+      const hint = getEggHintForProfile(e);
       return `
         <div style="padding:10px 12px;border-radius:14px;border:1px solid ${ok ? "rgba(251,191,36,0.55)" : "var(--border)"};background:${ok ? "rgba(251,191,36,0.1)" : "rgba(30,41,59,0.55)"};">
           <div style="font-size:13.5px;font-weight:700;color:${ok ? "#fde68a" : "#e2e8f0"};">
             ${e.icon} ${e.title} ${ok ? "✓" : ""}
           </div>
-          <div style="font-size:12px;color:var(--muted);margin-top:3px;">${e.hint}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px;">${escapeHtml(hint)}</div>
         </div>
       `;
     }).join("");
@@ -663,7 +804,6 @@
   }
 
   function appendArchiveReturnButton() {
-    // Показываем кнопку возврата в финал на ВСЕХ этапах (включая Интро!), если квест уже пройден
     if (!STATE.completed || STATE.stage === "finale" || STATE.stage === "gatekeeper") return;
     const root = document.getElementById("stageRoot");
     if (!root) return;
@@ -749,8 +889,37 @@
   }
 
   /* =========================================================================
-     7. ГЕНЕРАТОР PNG-ОТКРЫТКИ (1080×1480) + ИНДИВИДУАЛЬНЫЕ СКИНЫ И ПОДПИСЬ
+     7. ГЕНЕРАТОР PNG-ОТКРЫТКИ (1080×1480) — 5 УНИКАЛЬНЫХ ДИЗАЙНОВ
   ========================================================================= */
+  function drawRoundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function drawFourPointStar(ctx, x, y, sz, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x, y - sz);
+    ctx.lineTo(x + sz * 0.28, y - sz * 0.28);
+    ctx.lineTo(x + sz, y);
+    ctx.lineTo(x + sz * 0.28, y + sz * 0.28);
+    ctx.lineTo(x, y + sz);
+    ctx.lineTo(x - sz * 0.28, y + sz * 0.28);
+    ctx.lineTo(x - sz, y);
+    ctx.lineTo(x - sz * 0.28, y - sz * 0.28);
+    ctx.closePath();
+    ctx.fill();
+  }
+
   function generatePngCard() {
     const p = getActiveProfile();
     const isGolden = STATE.foundEggs.length >= 6;
@@ -761,80 +930,160 @@
     c.height = H;
     const ctx = c.getContext("2d");
 
-    // Фон с учётом индивидуальной темы
+    // 1. Индивидуальный фон
     const grad = ctx.createLinearGradient(0, 0, W, H);
     if (isGolden) {
       grad.addColorStop(0, "#1c1506");
       grad.addColorStop(0.5, "#0f172a");
       grad.addColorStop(1, "#1e1304");
     } else if (p.key === "lada") {
-      grad.addColorStop(0, "#1a0b1e");
-      grad.addColorStop(0.5, "#151226");
-      grad.addColorStop(1, "#1e0d1c");
+      grad.addColorStop(0, "#1c0b20");
+      grad.addColorStop(0.5, "#161128");
+      grad.addColorStop(1, "#220e1e");
     } else if (p.key === "lera") {
-      grad.addColorStop(0, "#171122");
+      grad.addColorStop(0, "#171124");
       grad.addColorStop(0.5, "#111626");
-      grad.addColorStop(1, "#1c140a");
+      grad.addColorStop(1, "#1f160a");
+    } else if (p.key === "vadik") {
+      grad.addColorStop(0, "#050b18");
+      grad.addColorStop(0.5, "#0d172c");
+      grad.addColorStop(1, "#060b16");
+    } else if (p.key === "lesha") {
+      grad.addColorStop(0, "#071412");
+      grad.addColorStop(0.5, "#0d1b24");
+      grad.addColorStop(1, "#07120f");
     } else {
-      grad.addColorStop(0, "#070b14");
+      grad.addColorStop(0, "#070d1c");
       grad.addColorStop(0.5, "#0f172a");
-      grad.addColorStop(1, "#050912");
+      grad.addColorStop(1, "#050a14");
     }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // Декоративный паттерн скина
+    // 2. Индивидуальные декоративные элементы каждого профиля
     if (p.key === "dima") {
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
+      // Чертёжная сетка + угловые метки реза + штамп ПРОТОТИП 2027
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.085)";
       ctx.lineWidth = 1;
-      for (let x = 60; x < W; x += 60) {
+      for (let x = 54; x < W; x += 54) {
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
       }
-      for (let y = 60; y < H; y += 60) {
+      for (let y = 54; y < H; y += 54) {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
       }
-    } else if (p.key === "lera") {
-      // Перфорация «кинобилета» по краям
-      ctx.fillStyle = "rgba(251, 191, 36, 0.16)";
-      for (let y = 90; y < H - 80; y += 44) {
-        ctx.fillRect(14, y, 14, 22);
-        ctx.fillRect(W - 28, y, 14, 22);
+      ctx.save();
+      ctx.translate(W - 180, 190);
+      ctx.rotate(0.14);
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-118, -22, 236, 44);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.65)";
+      ctx.font = "bold 20px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("ПРОТОТИП 2027", 0, 7);
+      ctx.restore();
+    } else if (p.key === "lesha") {
+      // Бланк приказа со штампом «УТВЕРЖДЕНО НА 2027»
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.14)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(58, 58, W - 116, H - 116);
+      ctx.save();
+      ctx.translate(W - 195, 195);
+      ctx.rotate(-0.14);
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.55)";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(-130, -25, 260, 50);
+      ctx.fillStyle = "rgba(52, 211, 153, 0.72)";
+      ctx.font = "bold 19px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("УТВЕРЖДЕНО · 2027", 0, 7);
+      ctx.restore();
+    } else if (p.key === "vadik") {
+      // Тройная полоса BMW M в верхней части + декоративные засечки приборки
+      const stripeColors = ["#38bdf8", "#1d4ed8", "#ef4444"];
+      stripeColors.forEach((col, i) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(42 + i * ((W - 84) / 3), 42, (W - 84) / 3, 12);
+      });
+      ctx.strokeStyle = "rgba(59, 130, 246, 0.2)";
+      ctx.lineWidth = 2;
+      for (let i = 0; i <= 18; i++) {
+        const x = 90 + i * 50;
+        ctx.beginPath();
+        ctx.moveTo(x, 66);
+        ctx.lineTo(x, i % 3 === 0 ? 84 : 76);
+        ctx.stroke();
       }
+    } else if (p.key === "lada") {
+      // Мягкая новогодняя гирлянда сверху
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.4)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(64, 64);
+      ctx.quadraticCurveTo(W / 2, 126, W - 64, 64);
+      ctx.stroke();
+
+      const bulbCols = ["#fbbf24", "#fb7185", "#fde68a", "#f472b6"];
+      for (let i = 1; i <= 11; i++) {
+        const t = i / 12;
+        const bx = (1 - t) * (1 - t) * 64 + 2 * (1 - t) * t * (W / 2) + t * t * (W - 64);
+        const by = (1 - t) * (1 - t) * 64 + 2 * (1 - t) * t * 126 + t * t * 64;
+        const col = bulbCols[i % bulbCols.length];
+        ctx.fillStyle = hexToRgba(col, 0.28);
+        ctx.beginPath(); ctx.arc(bx, by + 6, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(bx, by + 6, 7, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (p.key === "lera") {
+      // Перфорация кинобилета + золотые 4-конечные звёзды
+      ctx.fillStyle = "rgba(251, 191, 36, 0.2)";
+      for (let y = 90; y < H - 80; y += 42) {
+        ctx.fillRect(14, y, 14, 20);
+        ctx.fillRect(W - 28, y, 14, 20);
+      }
+      [[150, 170, 18], [930, 180, 22], [135, 330, 12], [940, 320, 14]].forEach(([sx, sy, ss]) => {
+        drawFourPointStar(ctx, sx, sy, ss, "rgba(251, 191, 36, 0.55)");
+      });
     }
 
-    // Искры / снег
-    for (let i = 0; i < 90; i++) {
+    // 3. Лёгкие искры/снег
+    for (let i = 0; i < 80; i++) {
       ctx.fillStyle = isGolden
-        ? "rgba(251, 191, 36, 0.35)"
-        : hexToRgba(p.accent || "#e2e8f0", 0.22);
+        ? "rgba(251, 191, 36, 0.34)"
+        : hexToRgba(p.accent || "#e2e8f0", 0.2);
       ctx.beginPath();
-      ctx.arc(Math.random() * W, Math.random() * H, 1.5 + Math.random() * 3, 0, Math.PI * 2);
+      ctx.arc(Math.random() * W, Math.random() * H, 1.5 + Math.random() * 2.8, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Внешняя рамка
+    // 4. Внешняя рамка (скруглённая для Лады и Леры, строгая для парней)
     ctx.strokeStyle = isGolden ? "#fbbf24" : (p.accent || "#38bdf8");
     ctx.lineWidth = isGolden ? 8 : 5;
-    ctx.strokeRect(42, 42, W - 84, H - 84);
+    if (p.key === "lada" || p.key === "lera") {
+      drawRoundRect(ctx, 42, 42, W - 84, H - 84, 34);
+      ctx.stroke();
+    } else {
+      ctx.strokeRect(42, 42, W - 84, H - 84);
+    }
 
     ctx.textAlign = "center";
 
     // Верхний бейдж
     ctx.fillStyle = isGolden ? "#fbbf24" : (p.accent || "#38bdf8");
     ctx.font = "bold 26px monospace";
-    ctx.fillText(p.pngBadge || `${p.name.toUpperCase()} // 2027`, W / 2, 118);
+    ctx.fillText(p.pngBadge || `${p.name.toUpperCase()} // 2027`, W / 2, p.key === "lada" ? 148 : 124);
 
     // Часы 00:00:00
     ctx.fillStyle = isGolden ? "#fde68a" : "#ffffff";
     ctx.font = "bold 116px monospace";
-    ctx.fillText("00:00:00", W / 2, 252);
+    ctx.fillText("00:00:00", W / 2, p.key === "lada" ? 268 : 254);
 
     ctx.fillStyle = "#94a3b8";
     ctx.font = "bold 22px monospace";
     ctx.fillText(
-      isGolden ? "★ GOLDEN EDITION · 100% ПАСХАЛОК ★" : "23:59:59 → 00:00:00 · НОВЫЙ ГОД 2027",
+      isGolden ? "★ GOLDEN EDITION · 6/6 ПАСХАЛОК ★" : "23:59:59 → 00:00:00 · НОВЫЙ ГОД 2027",
       W / 2,
-      306
+      p.key === "lada" ? 320 : 308
     );
 
     // Заголовок поздравления
@@ -843,7 +1092,7 @@
     ctx.font = fTitle.length > 32
       ? "bold 40px sans-serif"
       : (fTitle.length > 24 ? "bold 46px sans-serif" : "bold 52px sans-serif");
-    ctx.fillText(fTitle, W / 2, 390);
+    ctx.fillText(fTitle, W / 2, 396);
 
     // Автоподбор шрифта для 3 абзацев + подпись автора
     function buildLines(paragraphs, fontSize, maxWidth) {
@@ -866,9 +1115,9 @@
       });
     }
 
-    const startY = 448;
+    const startY = 452;
     const signReserve = 52;
-    const bonusY = 1042;
+    const bonusY = 1044;
     const maxTextH = bonusY - startY - signReserve - 24;
 
     let chosenSize = 27;
@@ -903,7 +1152,6 @@
       if (idx < layout.length - 1) cursorY += paraGap;
     });
 
-    // Подпись автора (От Мэйсона / От Крыси / От Кантемира)
     if (p.authorSignature) {
       ctx.fillStyle = "#fde68a";
       ctx.font = "bold 26px monospace";
@@ -914,8 +1162,9 @@
     ctx.fillStyle = "rgba(251, 191, 36, 0.13)";
     ctx.strokeStyle = "#fbbf24";
     ctx.lineWidth = 3;
-    ctx.fillRect(96, bonusY, W - 192, 148);
-    ctx.strokeRect(96, bonusY, W - 192, 148);
+    drawRoundRect(ctx, 96, bonusY, W - 192, 148, 20);
+    ctx.fill();
+    ctx.stroke();
 
     ctx.fillStyle = "#fde68a";
     ctx.font = "bold 24px monospace";
@@ -1056,13 +1305,11 @@
 
     if (allowDev && APP.DEV) APP.DEV.init();
 
-    // 1. Явный параметр ?config=
     if (cfgParam && APP.PROFILES[cfgParam]) {
       switchPersona(cfgParam);
       return;
     }
 
-    // 2. Внутри Telegram: поиск по Telegram ID или username
     if (STATE.tgUser.inTelegram) {
       if (isRealAdmin) {
         switchPersona("dima", "intro");
@@ -1081,7 +1328,6 @@
       return;
     }
 
-    // 3. Обычный браузер
     if (CFG.DEV_BROWSER_PREVIEW) {
       switchPersona("dima", "intro");
     } else {
@@ -1131,7 +1377,6 @@
       });
     }
 
-    // Авто-пауза Web Audio при сворачивании Telegram / вкладки
     document.addEventListener("visibilitychange", () => { if (document.hidden) SFX.suspend(); });
     window.addEventListener("pagehide", () => SFX.suspend());
 
@@ -1168,7 +1413,6 @@
       BG.init();
       bindGlobalEvents();
 
-      // Страховка: если Telegram WebView чуть задержал инициализацию initDataUnsafe, даём 180 мс
       const tg = getTg();
       if (tg && (!tg.initDataUnsafe || !tg.initDataUnsafe.user) && /Telegram/i.test(navigator.userAgent || "")) {
         setTimeout(bootIdentity, 180);
@@ -1183,7 +1427,7 @@
     }
   }
 
-  // Публичный API ядра для js/stages.js и js/dev.js
+  // Публичный API ядра
   APP.STATE = STATE;
   APP.SafeStorage = SafeStorage;
   APP.SFX = SFX;
@@ -1217,6 +1461,7 @@
   APP.generatePngCard = generatePngCard;
   APP.switchPersona = switchPersona;
 
+  // Гарантированный запуск после выполнения всех defer-скриптов
   if (document.readyState === "complete") {
     boot();
   } else {
