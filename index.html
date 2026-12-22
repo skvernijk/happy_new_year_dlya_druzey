@@ -9,23 +9,23 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=55" />
+  <link rel="stylesheet" href="css/styles.css?v=56" />
 
   <!-- Официальный Telegram Web App SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
 
   <!-- Конфиг и профили друзей -->
-  <script src="js/config.js?v=55" defer></script>
-  <script src="profiles/dima.js?v=55" defer></script>
-  <script src="profiles/lesha.js?v=55" defer></script>
-  <script src="profiles/vadik.js?v=55" defer></script>
-  <script src="profiles/lada.js?v=55" defer></script>
-  <script src="profiles/lera.js?v=55" defer></script>
+  <script src="js/config.js?v=56" defer></script>
+  <script src="profiles/dima.js?v=56" defer></script>
+  <script src="profiles/lesha.js?v=56" defer></script>
+  <script src="profiles/vadik.js?v=56" defer></script>
+  <script src="profiles/lada.js?v=56" defer></script>
+  <script src="profiles/lera.js?v=56" defer></script>
 
   <!-- Ядро, этапы и панель разработчика -->
-  <script src="js/core.js?v=55" defer></script>
-  <script src="js/stages.js?v=55" defer></script>
-  <script src="js/dev.js?v=55" defer></script>
+  <script src="js/core.js?v=56" defer></script>
+  <script src="js/stages.js?v=56" defer></script>
+  <script src="js/dev.js?v=56" defer></script>
 </head>
 <body>
   <canvas id="bgCanvas"></canvas>
@@ -34,7 +34,7 @@
   <div id="devBarWrap">
     <div class="dev-bar-inner">
       <div class="dev-top-row">
-        <span class="dev-title" id="devTitle">🛠️ DEV MODE · 23:59:59 v5.5</span>
+        <span class="dev-title" id="devTitle">🛠️ DEV MODE · 23:59:59 v5.6</span>
         <button type="button" class="dev-btn" id="devToggleBtn">Свернуть</button>
       </div>
       <div class="dev-body" id="devBody">
@@ -60,7 +60,7 @@
 
     <footer class="app-footer">
       <span id="footerContext">23:59:59 · КАНУН 2027</span>
-      <button type="button" class="ver-btn" id="versionBtn">23:59:59 · v5.5</button>
+      <button type="button" class="ver-btn" id="versionBtn">23:59:59 · v5.6</button>
     </footer>
   </div>
 
@@ -83,7 +83,7 @@
       <p id="helpText" style="margin:0 0 14px;font-size:14px;line-height:1.55;color:#cbd5e1;"></p>
       <div style="display:flex;flex-direction:column;gap:8px;">
         <button type="button" class="btn btn-gold btn-sm" id="helpAutoBtn">✨ Авто-помощь (пройти этот шаг)</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-close="helpModal">Я сам(а) справлюсь!</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="helpSelfBtn" data-close="helpModal">Я сам справлюсь!</button>
       </div>
     </div>
   </div>
@@ -103,14 +103,14 @@
   <div class="modal-backdrop" id="diagModal">
     <div class="modal-card">
       <div class="modal-head">
-        <h3 class="modal-title">🧪 Секретная диагностика v5.5</h3>
+        <h3 class="modal-title">🧪 Секретная диагностика v5.6</h3>
         <button type="button" class="modal-close" data-close="diagModal">✕</button>
       </div>
       <pre id="diagPre" class="diag-pre"></pre>
     </div>
   </div>
 
-  <!-- Модалка: Открытка PNG 1080×1480 -->
+  <!-- Модалка: Открытка PNG 1080x1480 -->
   <div class="modal-backdrop" id="pngModal">
     <div class="modal-card">
       <div class="modal-head">
