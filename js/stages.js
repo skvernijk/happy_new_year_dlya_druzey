@@ -68,7 +68,7 @@
         <div class="badge" style="color:#fda4af;border-color:rgba(251,113,133,0.45);background:rgba(251,113,133,0.12);">🔒 СИГНАЛ НЕ ОПОЗНАН</div>
         <div class="radar-wrap"><canvas id="radarCanvas" width="170" height="170"></canvas></div>
         <h2 class="stage-title">Доступ ограничен</h2>
-        <p class="stage-desc">Это личное новогоднее поздравление для конкретных людей. Если у тебя есть резервный код — введи его ниже.</p>
+        <p class="stage-desc">Это личное новогоднее поздравление для конкретных людей. Если у тебя есть резервный код - введи его ниже.</p>
         <div style="font-family:var(--font-mono);font-size:12px;color:var(--muted);margin-bottom:12px;">${APP.escapeHtml(idStr)}</div>
         <div class="term-input-row">
           <input type="text" class="cyber-input" id="gateCodeInput" placeholder="Резервный код..." autocomplete="off" />
@@ -148,12 +148,15 @@
   }
 
   /* =========================================================================
-     2. ИНТРО (23:59:59 + ПАСХАЛКА #1)
+     2. ИНТРО (23:59:59 БЕЗ ДУБЛЯ + ПАСХАЛКА #1)
   ========================================================================= */
   function renderIntro() {
     const p = APP.getActiveProfile();
     let clockTaps = 0;
     const root = document.getElementById("stageRoot");
+    const extraTitle = (p.introTitle && p.introTitle !== "23:59:59")
+      ? `<h1 class="stage-title">${APP.escapeHtml(p.introTitle)}</h1>`
+      : "";
 
     root.innerHTML = `
       <section class="card" style="text-align:center;">
@@ -162,7 +165,7 @@
           <div class="clock-digits glitch">23:59:59</div>
           <div class="clock-sub">${APP.escapeHtml(p.introClockSub || "КУРАНТЫ НА ПАУЗЕ · ЖДЁМ ЗАПУСКА")}</div>
         </div>
-        <h1 class="stage-title">${APP.escapeHtml(p.introTitle || "23:59:59")}</h1>
+        ${extraTitle}
         <p class="stage-desc">${APP.escapeHtml(p.introSubtitle)}</p>
         <button type="button" class="btn btn-primary" id="startQuestBtn">
           ${APP.escapeHtml(p.introBtn || "🚀 Запустить 2027 год")}
@@ -192,7 +195,7 @@
   }
 
   /* =========================================================================
-     3. СОРТИРОВЩИК 2026 / 2027 (ДИМА) — С ФИКСОМ ДВОЙНОГО ТАПА
+     3. СОРТИРОВЩИК 2026 / 2027 (ДИМА)
   ========================================================================= */
   function renderSorter(cfg, num, total) {
     const p = APP.getActiveProfile();
@@ -204,7 +207,7 @@
     let busy = false;
 
     APP.armIdleHelp(
-      cfg.helpText || "Раскладывай карточки: лишнее — влево (в утиль 2026), хорошее — вправо (берём в 2027). Упрямую карточку придётся смахнуть несколько раз!",
+      cfg.helpText || "Раскладывай карточки: лишнее - влево (в утиль 2026), хорошее - вправо (берём в 2027). Упрямую карточку придётся смахнуть несколько раз!",
       () => { APP.closeChampagneHelp(); APP.goNextStage(); }
     );
 
@@ -240,7 +243,7 @@
       if (idx >= cards.length) {
         APP.SFX.sonar();
         APP.haptic("success");
-        arena.innerHTML = `<div style="text-align:center;color:#6ee7b7;font-weight:700;font-size:15px;">${APP.escapeHtml(cfg.doneText || "✓ Всё разложено по полкам — лишнее осталось в 2026-м!")}</div>`;
+        arena.innerHTML = `<div style="text-align:center;color:#6ee7b7;font-weight:700;font-size:15px;">${APP.escapeHtml(cfg.doneText || "✓ Всё разложено по полкам - лишнее осталось в 2026-м!")}</div>`;
         setTimeout(() => APP.goNextStage(), 850);
         return;
       }
@@ -272,7 +275,7 @@
         noteEl.className = "stage-note";
         noteEl.textContent = item.wrongMsg || (item.target === "left"
           ? "Эй, это точно не надо тащить в 2027-й! Смахивай влево!"
-          : "Зачем выкидывать хорошее? Это забираем в 2027-й — вправо!");
+          : "Зачем выкидывать хорошее? Это забираем в 2027-й - вправо!");
         triggerShake(cardEl);
         return;
       }
@@ -320,7 +323,7 @@
     let busy = false;
 
     APP.armIdleHelp(
-      cfg.helpText || "Ставь печать на каждый документ: лишнее — «ОТКЛОНИТЬ», нужное семье — «В 2027». Упрямый рапорт придётся отклонить несколько раз!",
+      cfg.helpText || "Ставь печать на каждый документ: лишнее - «ОТКЛОНИТЬ», нужное семье - «В 2027». Упрямый рапорт придётся отклонить несколько раз!",
       () => { APP.closeChampagneHelp(); APP.goNextStage(); }
     );
 
@@ -390,8 +393,8 @@
         APP.haptic("warning");
         noteEl.className = "stage-note";
         noteEl.textContent = item.wrongMsg || (item.target === "reject"
-          ? "Такое в 2027-й не подписываем — жми «ОТКЛОНИТЬ»!"
-          : "Это точно нужно в новом году — жми «В 2027»!");
+          ? "Такое в 2027-й не подписываем - жми «ОТКЛОНИТЬ»!"
+          : "Это точно нужно в новом году - жми «В 2027»!");
         triggerShake(cardEl);
         return;
       }
@@ -616,7 +619,7 @@
         APP.BG.paperBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, "#fbbf24");
 
         noteEl.className = "stage-note ok";
-        noteEl.textContent = it.popNote || "Минус один повод для загонов — плюс один огонёк на гирлянде!";
+        noteEl.textContent = it.popNote || "Минус один повод для загонов - плюс один огонёк на гирлянде!";
         updateGarland();
       });
     });
@@ -628,7 +631,7 @@
   }
 
   /* =========================================================================
-     7. МОНТАЖНЫЙ СТОЛ 2026 (ЛЕРА) — С ФИКСОМ ДВОЙНОГО ТАПА
+     7. МОНТАЖНЫЙ СТОЛ 2026 (ЛЕРА)
   ========================================================================= */
   function renderFilm(cfg, num, total) {
     const p = APP.getActiveProfile();
@@ -638,7 +641,7 @@
     let busy = false;
 
     APP.armIdleHelp(
-      cfg.helpText || "Смахивай лишние сцены 2026-го в сторону или жми кнопку «Вырезать сцену». Последняя сцена упрямая — дожимай её несколько раз!",
+      cfg.helpText || "Смахивай лишние сцены 2026-го в сторону или жми кнопку «Вырезать сцену». Последняя сцена упрямая - дожимай её несколько раз!",
       () => { APP.closeChampagneHelp(); APP.goNextStage(); }
     );
 
@@ -670,7 +673,7 @@
       if (idx >= cards.length) {
         APP.SFX.sonar();
         APP.haptic("success");
-        arena.innerHTML = `<div style="text-align:center;color:#fde68a;font-weight:700;font-size:15px;">${APP.escapeHtml(cfg.doneText || "✓ Черновой монтаж готов — всё лишнее осталось на полу монтажной!")}</div>`;
+        arena.innerHTML = `<div style="text-align:center;color:#fde68a;font-weight:700;font-size:15px;">${APP.escapeHtml(cfg.doneText || "✓ Черновой монтаж готов - всё лишнее осталось на полу монтажной!")}</div>`;
         setTimeout(() => APP.goNextStage(), 850);
         return;
       }
@@ -727,7 +730,7 @@
   }
 
   /* =========================================================================
-     8. НОВАЯ МЕХАНИКА: СОТРИ ИНЕЙ СО СТЕКЛА (ДИМА, ЛАДА, ЛЕРА) + ПАСХАЛКА #2
+     8. СОТРИ ИНЕЙ СО СТЕКЛА (ДИМА, ЛАДА, ЛЕРА) + ПАСХАЛКА #2
   ========================================================================= */
   function renderFrost(cfg, num, total) {
     let clueFound = false;
@@ -795,7 +798,6 @@
       fctx.fillStyle = g;
       fctx.fillRect(0, 0, cw, ch);
 
-      // Морозный узор и кристаллы
       for (let i = 0; i < 190; i++) {
         fctx.fillStyle = i % 2 === 0 ? "rgba(255, 255, 255, 0.42)" : "rgba(148, 197, 238, 0.35)";
         fctx.beginPath();
@@ -815,7 +817,6 @@
         fctx.stroke();
       }
 
-      // Надпись-подсказка прямо на инее
       fctx.fillStyle = "rgba(15, 23, 42, 0.65)";
       fctx.font = "bold 14px monospace";
       fctx.textAlign = "center";
@@ -903,7 +904,7 @@
   }
 
   /* =========================================================================
-     9. НОВАЯ МЕХАНИКА: ПУЛЬТ ТУМБЛЕРОВ «ТИХИЙ РЕЖИМ» (ЛЁША)
+     9. ПУЛЬТ ТУМБЛЕРОВ «ТИХИЙ РЕЖИМ» (ЛЁША)
   ========================================================================= */
   function renderSwitches(cfg, num, total) {
     const list = Array.isArray(cfg.switches) ? cfg.switches : [];
@@ -912,7 +913,7 @@
     let unlocked = false;
 
     APP.armIdleHelp(
-      cfg.helpText || "Переключи тумблеры так, чтобы всё лишнее было ВЫКЛ, а всё нужное семье — ВКЛ. Один назойливый тумблер придётся вырубить несколько раз!",
+      cfg.helpText || "Переключи тумблеры так, чтобы всё лишнее было ВЫКЛ, а всё нужное семье - ВКЛ. Один назойливый тумблер придётся вырубить несколько раз!",
       () => {
         APP.closeChampagneHelp();
         list.forEach((sw, i) => {
@@ -1029,7 +1030,7 @@
   }
 
   /* =========================================================================
-     10. НОВАЯ МЕХАНИКА: КОНСТРУКТОР ИДЕАЛЬНОГО ВЕЧЕРА (ЛАДА)
+     10. КОНСТРУКТОР ИДЕАЛЬНОГО ВЕЧЕРА (ЛАДА)
   ========================================================================= */
   function renderBuilder(cfg, num, total) {
     const ingredients = Array.isArray(cfg.ingredients) ? cfg.ingredients : [];
@@ -1037,7 +1038,7 @@
     const picked = [];
 
     APP.armIdleHelp(
-      cfg.helpText || `Выбери ${needCount} приятных ингредиента для идеального вечера в 2027-м — лишние загоны и пробки сразу отскочат!`,
+      cfg.helpText || `Выбери ${needCount} приятных ингредиента для идеального вечера в 2027-м - лишние загоны сразу отскочат!`,
       () => {
         APP.closeChampagneHelp();
         ingredients.forEach((ing, i) => {
@@ -1141,7 +1142,7 @@
   }
 
   /* =========================================================================
-     11. НОВАЯ МЕХАНИКА: НОВОГОДНИЙ ТВ-ПУЛЬТ (ЛАДА И ЛЕРА) + ПАСХАЛКА #3
+     11. НОВОГОДНИЙ ТВ-ПУЛЬТ (ЛАДА И ЛЕРА) + ПАСХАЛКА #3
   ========================================================================= */
   function renderTv(cfg, num, total) {
     const channels = Array.isArray(cfg.channels) ? cfg.channels : [];
@@ -1182,8 +1183,8 @@
             <button type="button" class="tv-ch-btn secret" data-ch="${hintCh}">CH ${hintCh}</button>
           </div>
           <div class="tv-manual-row">
-            <button type="button" class="step-btn" id="tvMinus">−</button>
-            <input type="number" class="cyber-input" id="tvInput" min="1" max="99" placeholder="Канал 01–99..." style="text-align:center;" />
+            <button type="button" class="step-btn" id="tvMinus">-</button>
+            <input type="number" class="cyber-input" id="tvInput" min="1" max="99" placeholder="Канал 01-99..." style="text-align:center;" />
             <button type="button" class="btn btn-ghost btn-sm" id="tvGoBtn" style="width:auto;padding:10px 13px;">ОК</button>
             <button type="button" class="step-btn" id="tvPlus">+</button>
           </div>
@@ -1264,17 +1265,17 @@
   }
 
   /* =========================================================================
-     12. ВЫБОР ФИЛЬМА ЗА 10 СЕКУНД (ДИМА)
+     12. ВЫБОР ФИЛЬМА ЗА 15 СЕКУНД (ДИМА) - АВТОВЫБОР ПО ТАЙМЕРУ
   ========================================================================= */
   function renderMovie(cfg, num, total) {
     const options = Array.isArray(cfg.options) ? cfg.options : [];
-    const totalSec = Number(cfg.seconds) || 10;
+    const totalSec = Number(cfg.seconds) || 15;
     let left = totalSec;
     let tries = 0;
     let solved = false;
 
     APP.armIdleHelp(
-      cfg.helpText || "Попробуй выбрать пару вариантов — когда ужин уже почти остыл, откроется единственно верное решение!",
+      cfg.helpText || "Попробуй выбрать пару вариантов (или просто дождись конца таймера) - и идеальный вариант на вечер найдётся сам!",
       () => { APP.closeChampagneHelp(); APP.goNextStage(); }
     );
 
@@ -1307,17 +1308,34 @@
     const noteEl = document.getElementById("movieNote");
     const nextBtn = document.getElementById("movieNextBtn");
 
+    function lockWinner(winIdx, message) {
+      if (solved) return;
+      solved = true;
+      clearInterval(intervalId);
+      const btns = document.querySelectorAll("#movieGrid .movie-opt");
+      btns.forEach((b, idx) => {
+        if (idx === winIdx) b.classList.add("winner");
+        else b.classList.add("tried");
+      });
+      noteEl.className = "stage-note ok";
+      noteEl.textContent = message;
+      APP.SFX.sonar();
+      APP.haptic("success");
+      nextBtn.disabled = false;
+    }
+
     const intervalId = setInterval(() => {
       if (solved) return;
       left = Math.max(0, left - 0.2);
       if (timerTxt) timerTxt.textContent = `${left.toFixed(1)}с`;
       if (timerFill) timerFill.style.width = `${(left / totalSec) * 100}%`;
+
       if (left <= 0) {
-        left = totalSec;
-        if (noteEl && !noteEl.textContent) {
-          noteEl.className = "stage-note";
-          noteEl.textContent = cfg.timeoutNote || "⏰ 10 секунд вышли, ужин подогрели заново — классика! Пробуй выбрать вариант.";
-        }
+        const winIdx = Math.max(0, options.findIndex(o => o.isWinner));
+        lockWinner(
+          winIdx,
+          cfg.timeoutAutoReply || "⏰ Время вышло, ужин почти остыл! Ладно, я подскажу - включаем проверенную классику, безотказный вариант."
+        );
       }
     }, 200);
     APP.registerStageCleanup(() => clearInterval(intervalId));
@@ -1330,14 +1348,7 @@
         const opt = options[i];
 
         if (opt.isWinner && (tries >= 1 || options.length <= 2)) {
-          solved = true;
-          clearInterval(intervalId);
-          btn.classList.add("winner");
-          noteEl.className = "stage-note ok";
-          noteEl.textContent = opt.reply;
-          APP.SFX.sonar();
-          APP.haptic("success");
-          nextBtn.disabled = false;
+          lockWinner(i, opt.reply);
           return;
         }
 
@@ -1347,7 +1358,7 @@
         btn.classList.add("tried");
         noteEl.className = "stage-note";
         noteEl.textContent = opt.isWinner
-          ? (opt.earlyReply || "Подожди, сначала надо хотя бы один раз поспорить над жанрами — традиция!")
+          ? (opt.earlyReply || "Подожди, по традиции сначала надо отвергнуть хотя бы один другой вариант!")
           : opt.reply;
       });
     });
@@ -1444,14 +1455,21 @@
   }
 
   /* =========================================================================
-     14. ЗОЛОТОЙ ГАЧАПОН 2027 (ЛЕРА)
+     14. ПЕРЕРАБОТАННЫЙ ЗОЛОТОЙ ГАЧАПОН-АВТОМАТ (ЛЕРА)
   ========================================================================= */
   function renderGacha(cfg, num, total) {
     const capsules = Array.isArray(cfg.capsules) ? cfg.capsules : [];
     let opened = 0;
+    let busy = false;
+    let crankAngle = 0;
+    const timers = [];
+
+    APP.registerStageCleanup(() => {
+      timers.forEach(t => clearTimeout(t));
+    });
 
     APP.armIdleHelp(
-      cfg.helpText || "Нажми кнопку 3 раза, чтобы вытащить все три новогодние капсулы на 2027 год!",
+      cfg.helpText || "Нажми на золотую ручку автомата 3 раза, чтобы покрутить механизм и вытащить все три капсулы на 2027 год!",
       () => { APP.closeChampagneHelp(); APP.goNextStage(); }
     );
 
@@ -1462,13 +1480,23 @@
         <h2 class="stage-title">${APP.escapeHtml(cfg.title)}</h2>
         <p class="stage-desc">${APP.escapeHtml(cfg.desc)}</p>
 
-        <div class="gacha-box">
-          <div class="gacha-dome" id="gachaDome">
-            ${capsules.map((c, i) => `<div class="gacha-orb" id="gOrb${i}">${APP.escapeHtml(c.icon || "🎁")}</div>`).join("")}
+        <div class="gacha-machine">
+          <div class="gacha-globe" id="gachaGlobe">
+            ${capsules.map((_, i) => `<div class="gacha-ball b${i % 3}" id="gBall${i}">✨</div>`).join("")}
           </div>
-          <button type="button" class="btn btn-gold btn-sm" id="gachaSpinBtn">
-            ${APP.escapeHtml(cfg.spinBtn || "🎰 Крутить ручку (0/3)")}
-          </button>
+          <div class="gacha-base">
+            <div class="gacha-controls-row">
+              <button type="button" class="gacha-crank-btn" id="gachaCrankBtn" title="Повернуть ручку">
+                <span class="gacha-crank-bar"></span>
+              </button>
+              <div class="gacha-chute" id="gachaChute">
+                <span class="gacha-chute-hint">ЛОТОК<br/>ВЫДАЧИ</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-gold btn-sm" id="gachaSpinBtn">
+              🎰 Повернуть ручку (0/${capsules.length})
+            </button>
+          </div>
         </div>
 
         <div class="gacha-loot" id="gachaLoot"></div>
@@ -1476,57 +1504,95 @@
       </section>
     `;
 
+    const globe = document.getElementById("gachaGlobe");
+    const crankBtn = document.getElementById("gachaCrankBtn");
     const spinBtn = document.getElementById("gachaSpinBtn");
+    const chute = document.getElementById("gachaChute");
     const lootBox = document.getElementById("gachaLoot");
     const nextBtn = document.getElementById("gachaNextBtn");
 
-    function updateSpinLabel() {
-      if (opened >= capsules.length) {
-        spinBtn.disabled = true;
-        spinBtn.textContent = "✨ Все капсулы 2027 открыты!";
+    function updateButtons() {
+      const done = opened >= capsules.length;
+      crankBtn.disabled = done || busy;
+      spinBtn.disabled = done || busy;
+      if (done) {
+        spinBtn.textContent = "✨ Все капсулы 2027 получены!";
         nextBtn.disabled = false;
+      } else if (busy) {
+        spinBtn.textContent = "⚙️ Крутим механизм...";
       } else {
-        spinBtn.textContent = `🎰 Крутить ручку (${opened}/${capsules.length})`;
+        spinBtn.textContent = `🎰 Повернуть ручку (${opened}/${capsules.length})`;
       }
     }
 
-    spinBtn.addEventListener("click", () => {
-      if (opened >= capsules.length) return;
+    function spinOnce() {
+      if (busy || opened >= capsules.length) return;
+      busy = true;
       APP.SFX.unlock();
-      APP.SFX.gacha();
+      APP.SFX.crank();
       APP.haptic("medium");
+      updateButtons();
 
       const idx = opened;
       const cap = capsules[idx];
-      const orb = document.getElementById(`gOrb${idx}`);
-      if (orb) {
-        orb.classList.add("spinning");
-        setTimeout(() => { orb.classList.remove("spinning"); orb.classList.add("opened"); }, 320);
-      }
 
-      const item = document.createElement("div");
-      item.className = "gacha-item";
-      item.innerHTML = `
-        <div style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:#fde68a;margin-bottom:3px;">
-          ${APP.escapeHtml(cap.icon || "✨")} ${APP.escapeHtml(cap.title)}
-        </div>
-        <div style="color:#f1f5f9;">${APP.escapeHtml(cap.text)}</div>
-      `;
-      lootBox.appendChild(item);
+      // 1. Вращаем ручку на 360 градусов и кувыркаем шары в куполе
+      crankAngle += 360;
+      crankBtn.style.transform = `rotate(${crankAngle}deg)`;
+      globe.classList.add("tumbling");
+      chute.innerHTML = `<span class="gacha-chute-hint">...</span>`;
 
-      const rect = spinBtn.getBoundingClientRect();
-      APP.BG.paperBurst(rect.left + rect.width / 2, rect.top, "#fbbf24");
+      // 2. Через 680 мс шар проваливается из купола в лоток выдачи
+      timers.push(setTimeout(() => {
+        globe.classList.remove("tumbling");
+        const ball = document.getElementById(`gBall${idx}`);
+        if (ball) ball.classList.add("gone");
 
-      opened++;
-      updateSpinLabel();
-    });
+        APP.SFX.gacha();
+        APP.haptic("light");
+        chute.innerHTML = `<div class="gacha-drop-ball" id="droppedBall">${APP.escapeHtml(cap.icon || "🎁")}</div>`;
+      }, 680));
 
+      // 3. Через 1120 мс капсула со вспышкой раскрывается в карточку
+      timers.push(setTimeout(() => {
+        const dropEl = document.getElementById("droppedBall");
+        if (dropEl) dropEl.classList.add("pop-open");
+        APP.SFX.pop();
+        APP.haptic("success");
+
+        const rect = chute.getBoundingClientRect();
+        APP.BG.paperBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, "#fbbf24");
+
+        const item = document.createElement("div");
+        item.className = "gacha-item";
+        item.innerHTML = `
+          <div style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:#fde68a;margin-bottom:3px;">
+            ${APP.escapeHtml(cap.icon || "✨")} ${APP.escapeHtml(cap.title)}
+          </div>
+          <div style="color:#f1f5f9;">${APP.escapeHtml(cap.text)}</div>
+        `;
+        lootBox.appendChild(item);
+      }, 1120));
+
+      // 4. Завершаем цикл
+      timers.push(setTimeout(() => {
+        opened++;
+        busy = false;
+        chute.innerHTML = opened >= capsules.length
+          ? `<span class="gacha-chute-hint">ПУСТО ✓</span>`
+          : `<span class="gacha-chute-hint">КРУТИ<br/>ЕЩЁ</span>`;
+        updateButtons();
+      }, 1400));
+    }
+
+    crankBtn.addEventListener("click", spinOnce);
+    spinBtn.addEventListener("click", spinOnce);
     nextBtn.addEventListener("click", () => {
       APP.SFX.click();
       APP.goNextStage();
     });
 
-    updateSpinLabel();
+    updateButtons();
   }
 
   /* =========================================================================
@@ -1814,20 +1880,24 @@
   }
 
   /* =========================================================================
-     17. РАДИОПЕРЕХВАТ (ДИМА, ЛЁША, ВАДИМ) + ПАСХАЛКА #3
+     17. РАДИОПЕРЕХВАТ (БЕЗ ТОЧЕК + УДЕРЖАНИЕ ЧАСТОТЫ 0.85 СЕК + ПАСХАЛКА #3)
   ========================================================================= */
   function renderRadio(cfg, num, total) {
     const p = APP.getActiveProfile();
     const signals = Array.isArray(cfg.signals) ? cfg.signals : [];
     const foundSet = new Set();
+    const LOCK_MS = 850;
     let ghostFound = false;
     let curFreq = 95.0;
+    let lockingKey = null;
+    let lockStartTs = 0;
 
     APP.armIdleHelp(
-      cfg.helpText || `Поймай частоты: ${signals.map(s => `${s.freq} MHz`).join(", ")}. А на 99.9 MHz спрятана пасхалка!`,
+      cfg.helpText || `В эфире спрятано ${signals.length} основных сигнала (${signals.map(s => `${s.freq} MHz`).join(", ")}) и секретная волна 99.9 MHz. Задержись на чистом сигнале на секунду!`,
       () => {
         APP.closeChampagneHelp();
         signals.forEach((_, i) => foundSet.add(i));
+        cancelLock();
         updateLog();
         const btn = document.getElementById("radioNextBtn");
         if (btn) btn.disabled = false;
@@ -1838,24 +1908,19 @@
     root.innerHTML = `
       <section class="card">
         <div class="badge">${APP.escapeHtml(badgeText(cfg, num, total, "РАДИОЭФИР"))}</div>
-        <h2 class="stage-title">${APP.escapeHtml(cfg.title || "Поймай 3 сигнала 2027")}</h2>
-        <p class="stage-desc">${APP.escapeHtml(cfg.desc || "Настрой волну по точкам на шкале, чтобы послушать эфиры и узнать кодовое слово.")}</p>
+        <h2 class="stage-title">${APP.escapeHtml(cfg.title || "Поймай сигналы 2027")}</h2>
+        <p class="stage-desc">${APP.escapeHtml(cfg.desc || "В диапазоне спрятано несколько сигналов. Крути настройку, следи за индикатором приёма и задержись на чистой частоте, чтобы зафиксировать эфир.")}</p>
 
         <div class="radio-display">
           <div class="radio-freq" id="radioFreqTxt">95.0 MHz</div>
-          <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);margin-top:4px;" id="radioHintTxt">ПОИСК НЕСУЩЕЙ...</div>
+          <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);margin-top:4px;" id="radioHintTxt">СКАНИРОВАНИЕ ЭФИРА...</div>
           <div class="radio-meter-track"><div class="radio-meter-fill" id="radioMeter"></div></div>
+          <div class="radio-lock-track" id="radioLockTrack"><div class="radio-lock-fill" id="radioLockFill"></div></div>
         </div>
 
         <div class="radio-controls">
-          <button type="button" class="step-btn" id="freqMinus">−.1</button>
+          <button type="button" class="step-btn" id="freqMinus">-.1</button>
           <div class="radio-slider-wrap">
-            <div class="radio-ticks" id="radioTicks">
-              ${signals.map((s, idx) => {
-                const pct = Math.max(0, Math.min(100, ((s.freq - 88.0) / 20.0) * 100));
-                return `<span class="radio-tick" data-tick="${idx}" style="left:${pct.toFixed(2)}%;"></span>`;
-              }).join("")}
-            </div>
             <input type="range" class="cyber-range" id="radioSlider" min="880" max="1080" step="1" value="950" />
           </div>
           <button type="button" class="step-btn" id="freqPlus">+.1</button>
@@ -1869,9 +1934,18 @@
     const freqTxt = document.getElementById("radioFreqTxt");
     const hintTxt = document.getElementById("radioHintTxt");
     const meter = document.getElementById("radioMeter");
+    const lockTrack = document.getElementById("radioLockTrack");
+    const lockFill = document.getElementById("radioLockFill");
     const slider = document.getElementById("radioSlider");
     const logEl = document.getElementById("radioLog");
     const nextBtn = document.getElementById("radioNextBtn");
+
+    function cancelLock() {
+      lockingKey = null;
+      lockStartTs = 0;
+      if (lockTrack) lockTrack.classList.remove("active");
+      if (lockFill) lockFill.style.width = "0%";
+    }
 
     function updateLog() {
       let html = signals.map((s, idx) => {
@@ -1879,9 +1953,9 @@
         return `
           <div class="radio-item ${ok ? "found" : ""}">
             <div style="font-family:var(--font-mono);font-size:10.5px;color:${ok ? "#6ee7b7" : "var(--muted)"};margin-bottom:3px;">
-              ${ok ? `✓ ${s.freq.toFixed(1)} MHz · ${APP.escapeHtml(s.title)}` : `ЭФИР #${idx + 1} · НЕ ПОЙМАН`}
+              ${ok ? `✓ ${s.freq.toFixed(1)} MHz · ${APP.escapeHtml(s.title)}` : `СИГНАЛ #${idx + 1} · НЕ ПОЙМАН`}
             </div>
-            <div>${ok ? APP.escapeHtml(s.text) : "Наведи ползунок на точку на шкале..."}</div>
+            <div>${ok ? APP.escapeHtml(s.text) : "Найди волну по шкале приёма и удержи секунду..."}</div>
           </div>
         `;
       }).join("");
@@ -1896,12 +1970,37 @@
       }
       logEl.innerHTML = html;
 
-      document.querySelectorAll("#radioTicks .radio-tick").forEach(tk => {
-        tk.classList.toggle("hit", foundSet.has(Number(tk.dataset.tick)));
-      });
-
       if (foundSet.has(signals.length - 1)) nextBtn.disabled = false;
     }
+
+    const lockInterval = setInterval(() => {
+      if (!lockingKey) return;
+      const elapsed = performance.now() - lockStartTs;
+      const pct = Math.min(100, (elapsed / LOCK_MS) * 100);
+      if (lockFill) lockFill.style.width = `${pct}%`;
+
+      if (elapsed >= LOCK_MS) {
+        const confirmed = lockingKey;
+        cancelLock();
+
+        if (confirmed === "ghost") {
+          ghostFound = true;
+          hintTxt.textContent = "🥚 ПОЙМАНА ПРИЗРАЧНАЯ ВОЛНА 99.9 MHz!";
+          APP.unlockEgg("radio");
+          updateLog();
+        } else if (confirmed.startsWith("sig_")) {
+          const hitIdx = Number(confirmed.slice(4));
+          if (!foundSet.has(hitIdx)) {
+            foundSet.add(hitIdx);
+            hintTxt.textContent = `✓ СИГНАЛ ПОЙМАН: ${signals[hitIdx].title.toUpperCase()}`;
+            APP.SFX.sonar();
+            APP.haptic("success");
+            updateLog();
+          }
+        }
+      }
+    }, 40);
+    APP.registerStageCleanup(() => clearInterval(lockInterval));
 
     function applyFreq(valInt, withSound) {
       curFreq = Math.max(88.0, Math.min(108.0, valInt / 10));
@@ -1913,42 +2012,59 @@
       signals.forEach((s, idx) => {
         const d = Math.abs(curFreq - s.freq);
         if (d < bestDist) bestDist = d;
-        if (d <= 0.21) hitIdx = idx;
+        if (d <= 0.25) hitIdx = idx;
       });
 
       const ghostDist = Math.abs(curFreq - 99.9);
-      const clarity = Math.max(0, 1 - Math.min(bestDist, ghostDist) / 2.2);
+      const clarity = Math.max(0, 1 - Math.min(bestDist, ghostDist) / 2.8);
       meter.style.width = `${Math.round(clarity * 100)}%`;
-      meter.style.background = (hitIdx >= 0 || ghostDist <= 0.16) ? "#34d399" : (p.accent || "#38bdf8");
+      meter.style.background = (hitIdx >= 0 || ghostDist <= 0.18) ? "#34d399" : (p.accent || "#38bdf8");
 
       if (withSound) {
         APP.SFX.unlock();
-        if (hitIdx >= 0 || ghostDist <= 0.16) {
+        if (hitIdx >= 0 || ghostDist <= 0.18) {
           APP.SFX.stopRadio();
         } else {
           APP.SFX.setRadioNoise(Math.max(0.05, 1 - clarity * 0.92));
         }
       }
 
-      if (ghostDist <= 0.16) {
-        hintTxt.textContent = "🥚 ПОЙМАНА ПРИЗРАЧНАЯ ВОЛНА 99.9 MHz!";
-        if (!ghostFound) {
-          ghostFound = true;
-          APP.unlockEgg("radio");
-          updateLog();
+      if (ghostDist <= 0.18) {
+        if (ghostFound) {
+          cancelLock();
+          hintTxt.textContent = "🥚 ПРИЗРАЧНАЯ ВОЛНА 99.9 MHz ПОЙМАНА!";
+        } else {
+          if (lockingKey !== "ghost") {
+            lockingKey = "ghost";
+            lockStartTs = performance.now();
+            lockTrack.classList.add("active");
+            if (withSound) APP.haptic("light");
+          }
+          hintTxt.textContent = "ЧТО-ТО ПРОБИВАЕТСЯ... УДЕРЖИВАЙ!";
         }
       } else if (hitIdx >= 0) {
-        hintTxt.textContent = `✓ СИГНАЛ ПОЙМАН: ${signals[hitIdx].title.toUpperCase()}`;
-        if (!foundSet.has(hitIdx)) {
-          foundSet.add(hitIdx);
-          APP.SFX.sonar();
-          APP.haptic("success");
-          updateLog();
+        const key = `sig_${hitIdx}`;
+        if (foundSet.has(hitIdx)) {
+          cancelLock();
+          hintTxt.textContent = `✓ СИГНАЛ ПОЙМАН: ${signals[hitIdx].title.toUpperCase()}`;
+        } else {
+          if (lockingKey !== key) {
+            lockingKey = key;
+            lockStartTs = performance.now();
+            lockTrack.classList.add("active");
+            if (withSound) APP.haptic("light");
+          }
+          hintTxt.textContent = "УДЕРЖИВАЙ ЧАСТОТУ ДЛЯ ЗАХВАТА...";
         }
-      } else if (clarity > 0.45) {
-        hintTxt.textContent = "БЛИЗКО К СИГНАЛУ...";
       } else {
-        hintTxt.textContent = "БЕЛЫЙ ШУМ...";
+        cancelLock();
+        if (clarity > 0.55) {
+          hintTxt.textContent = "ОЧЕНЬ БЛИЗКО К СИГНАЛУ...";
+        } else if (clarity > 0.25) {
+          hintTxt.textContent = "ПОЙМАН ОТГОЛОСОК ВОЛНЫ...";
+        } else {
+          hintTxt.textContent = "БЕЛЫЙ ШУМ...";
+        }
       }
     }
 
@@ -1956,6 +2072,7 @@
     document.getElementById("freqMinus").addEventListener("click", () => applyFreq(Math.round(curFreq * 10) - 1, true));
     document.getElementById("freqPlus").addEventListener("click", () => applyFreq(Math.round(curFreq * 10) + 1, true));
     nextBtn.addEventListener("click", () => {
+      cancelLock();
       APP.SFX.stopRadio();
       APP.SFX.click();
       APP.goNextStage();
@@ -1966,7 +2083,7 @@
   }
 
   /* =========================================================================
-     18. ТЕРМИНАЛ / УЮТНАЯ ШКАТУЛКА (ПАСХАЛКА #4)
+     18. ТЕРМИНАЛ / УЮТНАЯ ШКАТУЛКА (3-СТУПЕНЧАТЫЕ ПОДСКАЗКИ + ПАСХАЛКА #4)
   ========================================================================= */
   function renderTerminal(cfg, num, total) {
     const isCozy = cfg.style === "cozy";
@@ -1976,10 +2093,20 @@
     if (cfg.commands && typeof cfg.commands === "object") {
       Object.keys(cfg.commands).forEach(k => { customCmds[APP.normalizeCmd(k)] = cfg.commands[k]; });
     }
+
+    const hints = (Array.isArray(cfg.hints) && cfg.hints.length >= 3)
+      ? cfg.hints.slice(0, 3)
+      : [
+          cfg.hint || "Вспомни слово из главного эфира на прошлом этапе.",
+          `Подсказка поточнее: слово состоит из ${String(cfg.codeword || "").length} букв и начинается на «${String(cfg.codeword || "").charAt(0).toUpperCase()}».`,
+          `Прямой ответ: введи слово «${cfg.codeword}».`
+        ];
+
+    let hintStep = 0;
     let fails = 0;
 
     APP.armIdleHelp(
-      cfg.helpText || `Подсказка к паролю: ${cfg.hint} (а ещё здесь работают секретные слова: coffee, matrix, sudo, olivier!)`,
+      cfg.helpText || `Можно нажать кнопку «Подсказка» под полем ввода (там 3 уровня до прямого ответа). А ещё здесь работают секретные слова: coffee, matrix, sudo, olivier!`,
       () => {
         APP.closeChampagneHelp();
         const inp = document.getElementById("termInput");
@@ -2004,7 +2131,7 @@
           <button type="button" class="btn btn-primary btn-sm" id="termSendBtn" style="width:auto;padding:0 16px;">${isCozy ? "Открыть" : "Ввод"}</button>
         </div>
         <div style="display:flex;gap:8px;">
-          <button type="button" class="btn btn-ghost btn-sm" id="termHintBtn">💡 Подсказка</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="termHintBtn">💡 Подсказка (1/3)</button>
           <button type="button" class="btn btn-ghost btn-sm" id="termHelpBtn">${isCozy ? "✨ Секретные слова" : "⌨️ help"}</button>
         </div>
       </section>
@@ -2012,6 +2139,7 @@
 
     const box = document.getElementById("termBox");
     const input = document.getElementById("termInput");
+    const hintBtn = document.getElementById("termHintBtn");
 
     function addLine(txt, cls) {
       const div = document.createElement("div");
@@ -2045,7 +2173,7 @@
       }
 
       if (cmd === "help") {
-        addLine(cfg.helpCmdText || "Секретные слова: coffee, matrix, sudo, olivier — попробуй любое! А для прохода введи пароль с прошлого этапа.", isCozy ? "" : "sys");
+        addLine(cfg.helpCmdText || "Секретные слова: coffee, matrix, sudo, olivier - попробуй любое! А для прохода введи пароль с прошлого этапа.", isCozy ? "" : "sys");
         return;
       }
 
@@ -2087,10 +2215,22 @@
 
     document.getElementById("termSendBtn").addEventListener("click", execCommand);
     input.addEventListener("keydown", e => { if (e.key === "Enter") execCommand(); });
-    document.getElementById("termHintBtn").addEventListener("click", () => {
+
+    hintBtn.addEventListener("click", () => {
+      if (hintStep >= hints.length) return;
       APP.SFX.click();
-      addLine(`💡 Подсказка: ${cfg.hint}`, isCozy ? "" : "sys");
+      const lvl = hintStep + 1;
+      const cls = lvl === 3 ? "gold" : (isCozy ? "" : "sys");
+      addLine(`💡 Подсказка ${lvl}/3: ${hints[hintStep]}`, cls);
+      hintStep++;
+      if (hintStep >= hints.length) {
+        hintBtn.textContent = "💡 Ответ открыт";
+        hintBtn.disabled = true;
+      } else {
+        hintBtn.textContent = `💡 Подсказка (${hintStep + 1}/3)`;
+      }
     });
+
     document.getElementById("termHelpBtn").addEventListener("click", () => {
       input.value = "help";
       execCommand();
@@ -2246,7 +2386,7 @@
         <div class="finale-body">
           ${(p.finaleParagraphs || []).map(t => `<p>${APP.escapeHtml(t)}</p>`).join("")}
           ${APP.STATE.dialogueEcho ? `<div class="dialogue-echo">${APP.escapeHtml(APP.STATE.dialogueEcho)}</div>` : ""}
-          ${p.authorSignature ? `<div class="author-sign">— ${APP.escapeHtml(p.authorSignature)}</div>` : ""}
+          ${p.authorSignature ? `<div class="author-sign">- ${APP.escapeHtml(p.authorSignature)}</div>` : ""}
         </div>
 
         ${isGolden ? `
@@ -2321,7 +2461,7 @@
 
     document.getElementById("replaySelfBtn").addEventListener("click", () => {
       APP.resetProgress(APP.STATE.activeKey);
-      APP.showToast("🔄 Прогресс сброшен — погнали заново!");
+      APP.showToast("🔄 Прогресс сброшен - погнали заново!");
       APP.goStage("intro");
     });
   }
