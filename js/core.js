@@ -131,6 +131,11 @@
         setTimeout(() => tone(540, 0.12, "triangle", 0.05, 1180), 70);
       },
       pop() { tone(420, 0.08, "sine", 0.09, 780); },
+      crank() {
+        [0, 95, 190, 285, 380, 475].forEach((ms, i) => {
+          setTimeout(() => tone(240 + i * 35, 0.045, "square", 0.055, 160), ms);
+        });
+      },
       gacha() {
         [440, 554, 659, 880].forEach((f, i) => {
           setTimeout(() => tone(f, 0.1, "triangle", 0.075), i * 65);
@@ -315,7 +320,6 @@
         ctx.clearRect(0, 0, w, h);
         const t = (ts || 0) * 0.002;
 
-        // Фоновые частицы выбранной темы
         if (mode === "bokeh") {
           for (let i = 0; i < ambient.length; i++) {
             const b = ambient[i];
@@ -637,7 +641,7 @@
 
   function applyTheme() {
     const p = STATE.isStranger
-      ? { accent: "#fb7185", name: "Незнакомец", theme: "stranger", bgEffect: "snow", headerLabel: "ДОСТУП ОГРАНИЧЕН" }
+      ? { accent: "#fb7185", name: "Незнакомец", theme: "stranger", bgEffect: "snow", gender: "m", headerLabel: "ДОСТУП ОГРАНИЧЕН" }
       : getActiveProfile();
 
     const root = document.documentElement.style;
@@ -666,7 +670,12 @@
     if (agentEl) {
       agentEl.textContent = STATE.isStranger
         ? "ДОСТУП ОГРАНИЧЕН"
-        : (p.headerLabel || `Для: ${p.name}`);
+        : (p.headerLabel || `Для ${p.name}`);
+    }
+
+    const selfBtn = document.getElementById("helpSelfBtn");
+    if (selfBtn) {
+      selfBtn.textContent = p.gender === "f" ? "Я сама справлюсь!" : "Я сам справлюсь!";
     }
 
     updateHeaderAndProgress();
@@ -688,7 +697,7 @@
       const hasTv = stages.some(s => s.type === "tv");
       return hasTv
         ? "Переключи новогодний ТВ-пульт на секретный 99-й канал на Этапе 5."
-        : "Поймай скрытую призрачную волну 99.9 MHz на Этапе 5.";
+        : "Поймай и удержи скрытую призрачную волну 99.9 MHz на Этапе 5.";
     }
     return eggMeta.hint;
   }
@@ -772,8 +781,13 @@
   }
 
   function openChampagneHelp() {
+    const p = STATE.isStranger ? null : getActiveProfile();
     const txt = document.getElementById("helpText");
-    if (txt) txt.textContent = idleHelpConfig.text || "Всё просто — следуй подсказке на экране!";
+    if (txt) txt.textContent = idleHelpConfig.text || "Всё просто - следуй подсказке на экране!";
+    const selfBtn = document.getElementById("helpSelfBtn");
+    if (selfBtn) {
+      selfBtn.textContent = (p && p.gender === "f") ? "Я сама справлюсь!" : "Я сам справлюсь!";
+    }
     openModal("helpModal");
   }
 
@@ -889,7 +903,7 @@
   }
 
   /* =========================================================================
-     7. ГЕНЕРАТОР PNG-ОТКРЫТКИ (1080×1480) — 5 УНИКАЛЬНЫХ ДИЗАЙНОВ
+     7. ГЕНЕРАТОР PNG-ОТКРЫТКИ (1080x1480) - 5 УНИКАЛЬНЫХ ДИЗАЙНОВ
   ========================================================================= */
   function drawRoundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -962,7 +976,6 @@
 
     // 2. Индивидуальные декоративные элементы каждого профиля
     if (p.key === "dima") {
-      // Чертёжная сетка + угловые метки реза + штамп ПРОТОТИП 2027
       ctx.strokeStyle = "rgba(56, 189, 248, 0.085)";
       ctx.lineWidth = 1;
       for (let x = 54; x < W; x += 54) {
@@ -983,7 +996,6 @@
       ctx.fillText("ПРОТОТИП 2027", 0, 7);
       ctx.restore();
     } else if (p.key === "lesha") {
-      // Бланк приказа со штампом «УТВЕРЖДЕНО НА 2027»
       ctx.strokeStyle = "rgba(52, 211, 153, 0.14)";
       ctx.lineWidth = 2;
       ctx.strokeRect(58, 58, W - 116, H - 116);
@@ -999,7 +1011,6 @@
       ctx.fillText("УТВЕРЖДЕНО · 2027", 0, 7);
       ctx.restore();
     } else if (p.key === "vadik") {
-      // Тройная полоса BMW M в верхней части + декоративные засечки приборки
       const stripeColors = ["#38bdf8", "#1d4ed8", "#ef4444"];
       stripeColors.forEach((col, i) => {
         ctx.fillStyle = col;
@@ -1015,7 +1026,6 @@
         ctx.stroke();
       }
     } else if (p.key === "lada") {
-      // Мягкая новогодняя гирлянда сверху
       ctx.strokeStyle = "rgba(251, 191, 36, 0.4)";
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -1035,7 +1045,6 @@
         ctx.beginPath(); ctx.arc(bx, by + 6, 7, 0, Math.PI * 2); ctx.fill();
       }
     } else if (p.key === "lera") {
-      // Перфорация кинобилета + золотые 4-конечные звёзды
       ctx.fillStyle = "rgba(251, 191, 36, 0.2)";
       for (let y = 90; y < H - 80; y += 42) {
         ctx.fillRect(14, y, 14, 20);
@@ -1056,7 +1065,7 @@
       ctx.fill();
     }
 
-    // 4. Внешняя рамка (скруглённая для Лады и Леры, строгая для парней)
+    // 4. Внешняя рамка
     ctx.strokeStyle = isGolden ? "#fbbf24" : (p.accent || "#38bdf8");
     ctx.lineWidth = isGolden ? 8 : 5;
     if (p.key === "lada" || p.key === "lera") {
@@ -1155,7 +1164,7 @@
     if (p.authorSignature) {
       ctx.fillStyle = "#fde68a";
       ctx.font = "bold 26px monospace";
-      ctx.fillText(`— ${p.authorSignature}`, W / 2, Math.min(bonusY - 26, cursorY + 18));
+      ctx.fillText(`- ${p.authorSignature}`, W / 2, Math.min(bonusY - 26, cursorY + 18));
     }
 
     // Блок выбранного бонуса
