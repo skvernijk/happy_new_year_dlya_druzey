@@ -54,6 +54,10 @@
     el.classList.add("shake");
   }
 
+  function formatRichText(s) {
+    return APP.escapeHtml(s).replace(/~~([^~]+)~~/g, "<del>$1</del>");
+  }
+
   /* =========================================================================
      1. GATEKEEPER (ЭКРАН ДЛЯ НЕЗНАКОМЦЕВ)
   ========================================================================= */
@@ -1394,7 +1398,7 @@
           ${opening.map(m => `
             <div class="chat-msg from-author">
               <div class="chat-sender">${APP.escapeHtml(sender)}</div>
-              <div>${APP.escapeHtml(m)}</div>
+              <div>${formatRichText(m)}</div>
             </div>
           `).join("")}
         </div>
@@ -1441,7 +1445,7 @@
           APP.haptic("light");
           const rep = document.createElement("div");
           rep.className = "chat-msg from-author";
-          rep.innerHTML = `<div class="chat-sender">${APP.escapeHtml(sender)}</div><div>${APP.escapeHtml(choice.reply)}</div>`;
+          rep.innerHTML = `<div class="chat-sender">${APP.escapeHtml(sender)}</div><div>${formatRichText(choice.reply)}</div>`;
           thread.appendChild(rep);
           nextBtn.style.display = "inline-flex";
         }, 380);
@@ -2875,7 +2879,7 @@
 
         <div class="finale-body">
           ${(p.finaleParagraphs || []).map(t => `<p>${APP.escapeHtml(t)}</p>`).join("")}
-          ${APP.STATE.dialogueEcho ? `<div class="dialogue-echo">${APP.escapeHtml(APP.STATE.dialogueEcho)}</div>` : ""}
+          ${APP.STATE.dialogueEcho ? `<div class="dialogue-echo">${formatRichText(APP.STATE.dialogueEcho)}</div>` : ""}
           ${p.authorSignature ? `<div class="author-sign">- ${APP.escapeHtml(p.authorSignature)}</div>` : ""}
         </div>
 
