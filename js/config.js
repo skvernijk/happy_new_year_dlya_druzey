@@ -4,14 +4,14 @@ window.NY2027 = window.NY2027 || {};
 window.NY2027.PROFILES = window.NY2027.PROFILES || {};
 
 window.NY2027.CONFIG = {
-  APP_VERSION: "v5.5",
+  APP_VERSION: "v5.6",
   ADMIN_ID: "197939543",
 
-  // Перед релизом 31 декабря поменяй на false — тогда в обычном браузере
+  // Перед релизом 31 декабря поменяй на false - тогда в обычном браузере
   // посторонние увидят экран доступа, а внутри Telegram ты всё равно останешься админом.
   DEV_BROWSER_PREVIEW: true,
 
-  STORAGE_PREFIX: "ny2359_prog_v55_",
+  STORAGE_PREFIX: "ny2359_prog_v56_",
 
   EGG_META: [
     {
@@ -42,7 +42,7 @@ window.NY2027.CONFIG = {
       id: "diag",
       icon: "🧪",
       title: "Любопытный кликер",
-      hint: "Нажми 3 раза на версию «23:59:59 · v5.5» в самом низу."
+      hint: "Нажми 3 раза на версию «23:59:59 · v5.6» в самом низу."
     },
     {
       id: "fireworks",
