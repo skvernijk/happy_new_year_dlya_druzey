@@ -1455,21 +1455,72 @@
   }
 
   /* =========================================================================
-     14. ПЕРЕРАБОТАННЫЙ ЗОЛОТОЙ ГАЧАПОН-АВТОМАТ (ЛЕРА)
+     14. ЗОЛОТОЙ ГАЧАПОН-АВТОМАТ НА CANVAS С 2D-ФИЗИКОЙ (ЛЕРА)
   ========================================================================= */
   function renderGacha(cfg, num, total) {
     const capsules = Array.isArray(cfg.capsules) ? cfg.capsules : [];
     let opened = 0;
-    let busy = false;
+    let phase = "idle"; // "idle" | "spinning" | "dropping" | "opening"
+    let phaseTime = 0;
+    let crankBase = 0;
     let crankAngle = 0;
-    const timers = [];
+    let flapAngle = 0;
+    let flapVel = 0;
+    let cardShownForTurn = false;
+    let stopped = false;
+
+    const W = 320;
+    const H = 292;
+    const gx = 160;
+    const gy = 95;
+    const gr = 77;
+    const cx = 114;
+    const cy = 222;
+    const chuteX = 168;
+    const chuteY = 188;
+    const chuteW = 74;
+    const chuteH = 68;
+    const chuteFloorY = chuteY + chuteH - 22;
+
+    const palette = [
+      ["#fbbf24", "#fef3c7"],
+      ["#fb7185", "#ffe4e6"],
+      ["#38bdf8", "#e0f2fe"],
+      ["#c084fc", "#f3e8ff"],
+      ["#34d399", "#d1fae5"],
+      ["#f59e0b", "#fffbeb"]
+    ];
+
+    const totalBalls = Math.max(6, capsules.length + 3);
+    const balls = [];
+    for (let i = 0; i < totalBalls; i++) {
+      const col = palette[i % palette.length];
+      const row = Math.floor(i / 3);
+      const colIdx = i % 3;
+      balls.push({
+        x: gx - 34 + colIdx * 34 + (row % 2 === 0 ? 0 : 12),
+        y: gy + 36 - row * 34,
+        vx: 0,
+        vy: 0,
+        r: 17,
+        rot: (i * 0.9) % (Math.PI * 2),
+        vr: 0,
+        topCol: col[0],
+        botCol: col[1],
+        prizeIdx: i < capsules.length ? i : -1,
+        inGlobe: true
+      });
+    }
+
+    let dropBall = null;
+    const sparkles = [];
 
     APP.registerStageCleanup(() => {
-      timers.forEach(t => clearTimeout(t));
+      stopped = true;
     });
 
     APP.armIdleHelp(
-      cfg.helpText || "Нажми на золотую ручку автомата 3 раза, чтобы покрутить механизм и вытащить все три капсулы на 2027 год!",
+      cfg.helpText || "Нажми на золотую ручку автомата (или кнопку ниже) 3 раза, чтобы вытащить все капсулы на 2027 год!",
       () => { APP.closeChampagneHelp(); APP.goNextStage(); }
     );
 
@@ -1480,23 +1531,11 @@
         <h2 class="stage-title">${APP.escapeHtml(cfg.title)}</h2>
         <p class="stage-desc">${APP.escapeHtml(cfg.desc)}</p>
 
-        <div class="gacha-machine">
-          <div class="gacha-globe" id="gachaGlobe">
-            ${capsules.map((_, i) => `<div class="gacha-ball b${i % 3}" id="gBall${i}">✨</div>`).join("")}
-          </div>
-          <div class="gacha-base">
-            <div class="gacha-controls-row">
-              <button type="button" class="gacha-crank-btn" id="gachaCrankBtn" title="Повернуть ручку">
-                <span class="gacha-crank-bar"></span>
-              </button>
-              <div class="gacha-chute" id="gachaChute">
-                <span class="gacha-chute-hint">ЛОТОК<br/>ВЫДАЧИ</span>
-              </div>
-            </div>
-            <button type="button" class="btn btn-gold btn-sm" id="gachaSpinBtn">
-              🎰 Повернуть ручку (0/${capsules.length})
-            </button>
-          </div>
+        <div class="gacha-wrap">
+          <canvas class="gacha-canvas" id="gachaCanvas"></canvas>
+          <button type="button" class="btn btn-gold btn-sm" id="gachaSpinBtn">
+            🎰 Повернуть ручку (0/${capsules.length})
+          </button>
         </div>
 
         <div class="gacha-loot" id="gachaLoot"></div>
@@ -1504,88 +1543,538 @@
       </section>
     `;
 
-    const globe = document.getElementById("gachaGlobe");
-    const crankBtn = document.getElementById("gachaCrankBtn");
+    const cv = document.getElementById("gachaCanvas");
+    const ctx = cv ? cv.getContext("2d") : null;
     const spinBtn = document.getElementById("gachaSpinBtn");
-    const chute = document.getElementById("gachaChute");
     const lootBox = document.getElementById("gachaLoot");
     const nextBtn = document.getElementById("gachaNextBtn");
 
+    if (cv && ctx) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = W * dpr;
+      cv.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function rr(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function spawnSparkles(x, y, count) {
+      const cols = ["#fde68a", "#fbbf24", "#ffffff", "#fb7185", "#38bdf8"];
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const spd = 45 + Math.random() * 115;
+        sparkles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 20,
+          life: 1,
+          size: 2 + Math.random() * 2.5,
+          color: cols[i % cols.length]
+        });
+      }
+    }
+
+    function drawCapsule(x, y, r, rot, topCol, botCol, alpha, split) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+
+      const sep = split || 0;
+
+      // Верхняя цветная половинка
+      ctx.save();
+      ctx.translate(-sep * 0.35, -sep);
+      ctx.rotate(-sep * 0.025);
+      ctx.fillStyle = topCol;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, Math.PI, 0, false);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.65)";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Блик на верхней половинке
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.68, Math.PI * 1.18, Math.PI * 1.48);
+      ctx.stroke();
+      ctx.restore();
+
+      // Нижняя светлая половинка
+      ctx.save();
+      ctx.translate(sep * 0.35, sep);
+      ctx.rotate(sep * 0.025);
+      ctx.fillStyle = botCol;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI, false);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.5)";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.restore();
+
+      // Ободок стыка (пока капсула целая)
+      if (sep < 2) {
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.35)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-r + 1, 0);
+        ctx.lineTo(r - 1, 0);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function appendLootCard(cap) {
+      const item = document.createElement("div");
+      item.className = "gacha-item";
+      item.innerHTML = `
+        <div style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:#fde68a;margin-bottom:3px;">
+          ${APP.escapeHtml(cap.icon || "✨")} ${APP.escapeHtml(cap.title)}
+        </div>
+        <div style="color:#f1f5f9;">${APP.escapeHtml(cap.text)}</div>
+      `;
+      lootBox.appendChild(item);
+    }
+
     function updateButtons() {
       const done = opened >= capsules.length;
-      crankBtn.disabled = done || busy;
+      const busy = phase !== "idle";
       spinBtn.disabled = done || busy;
-      if (done) {
+      if (done && !busy) {
         spinBtn.textContent = "✨ Все капсулы 2027 получены!";
         nextBtn.disabled = false;
       } else if (busy) {
-        spinBtn.textContent = "⚙️ Крутим механизм...";
+        spinBtn.textContent = "⚙️ Автомат работает...";
       } else {
         spinBtn.textContent = `🎰 Повернуть ручку (${opened}/${capsules.length})`;
       }
     }
 
     function spinOnce() {
-      if (busy || opened >= capsules.length) return;
-      busy = true;
+      if (phase !== "idle" || opened >= capsules.length) return;
       APP.SFX.unlock();
       APP.SFX.crank();
       APP.haptic("medium");
+
+      phase = "spinning";
+      phaseTime = 0;
+      crankBase = crankAngle;
+      cardShownForTurn = false;
+      dropBall = null;
+
+      // Стартовый мягкий импульс шарам внутри купола
+      balls.forEach(b => {
+        if (!b.inGlobe) return;
+        b.vx += (Math.random() - 0.5) * 180;
+        b.vy -= 140 + Math.random() * 110;
+        b.vr += (Math.random() - 0.5) * 8;
+      });
+
       updateButtons();
-
-      const idx = opened;
-      const cap = capsules[idx];
-
-      // 1. Вращаем ручку на 360 градусов и кувыркаем шары в куполе
-      crankAngle += 360;
-      crankBtn.style.transform = `rotate(${crankAngle}deg)`;
-      globe.classList.add("tumbling");
-      chute.innerHTML = `<span class="gacha-chute-hint">...</span>`;
-
-      // 2. Через 680 мс шар проваливается из купола в лоток выдачи
-      timers.push(setTimeout(() => {
-        globe.classList.remove("tumbling");
-        const ball = document.getElementById(`gBall${idx}`);
-        if (ball) ball.classList.add("gone");
-
-        APP.SFX.gacha();
-        APP.haptic("light");
-        chute.innerHTML = `<div class="gacha-drop-ball" id="droppedBall">${APP.escapeHtml(cap.icon || "🎁")}</div>`;
-      }, 680));
-
-      // 3. Через 1120 мс капсула со вспышкой раскрывается в карточку
-      timers.push(setTimeout(() => {
-        const dropEl = document.getElementById("droppedBall");
-        if (dropEl) dropEl.classList.add("pop-open");
-        APP.SFX.pop();
-        APP.haptic("success");
-
-        const rect = chute.getBoundingClientRect();
-        APP.BG.paperBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, "#fbbf24");
-
-        const item = document.createElement("div");
-        item.className = "gacha-item";
-        item.innerHTML = `
-          <div style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:#fde68a;margin-bottom:3px;">
-            ${APP.escapeHtml(cap.icon || "✨")} ${APP.escapeHtml(cap.title)}
-          </div>
-          <div style="color:#f1f5f9;">${APP.escapeHtml(cap.text)}</div>
-        `;
-        lootBox.appendChild(item);
-      }, 1120));
-
-      // 4. Завершаем цикл
-      timers.push(setTimeout(() => {
-        opened++;
-        busy = false;
-        chute.innerHTML = opened >= capsules.length
-          ? `<span class="gacha-chute-hint">ПУСТО ✓</span>`
-          : `<span class="gacha-chute-hint">КРУТИ<br/>ЕЩЁ</span>`;
-        updateButtons();
-      }, 1400));
     }
 
-    crankBtn.addEventListener("click", spinOnce);
+    function stepPhysics(dt) {
+      phaseTime += dt;
+
+      // 1. Вращение ручки и вихрь в куполе
+      if (phase === "spinning") {
+        const dur = 0.82;
+        const t = Math.min(1, phaseTime / dur);
+        // Плавное ускорение и замедление (easeInOutCubic)
+        const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        crankAngle = crankBase + ease * Math.PI * 2;
+
+        const swirlPower = Math.sin(t * Math.PI) * 920;
+        balls.forEach(b => {
+          if (!b.inGlobe) return;
+          const dx = b.x - gx;
+          const dy = b.y - gy;
+          const d = Math.hypot(dx, dy) || 1;
+          b.vx += (-dy / d) * swirlPower * dt;
+          b.vy += ((dx / d) * swirlPower - 260 * Math.sin(t * Math.PI)) * dt;
+          b.vr += 6 * Math.sin(t * Math.PI) * dt;
+        });
+
+        if (t >= 1) {
+          crankAngle = crankBase + Math.PI * 2;
+          const prizeBall = balls.find(b => b.inGlobe && b.prizeIdx === opened)
+            || balls.find(b => b.inGlobe);
+          const cap = capsules[opened] || { icon: "🎁", title: "2027", text: "" };
+
+          if (prizeBall) prizeBall.inGlobe = false;
+
+          dropBall = {
+            x: chuteX + chuteW / 2,
+            y: chuteY - 14,
+            vy: 90,
+            r: 19,
+            rot: prizeBall ? prizeBall.rot : 0,
+            vr: 5.5,
+            topCol: prizeBall ? prizeBall.topCol : "#fbbf24",
+            botCol: prizeBall ? prizeBall.botCol : "#fef3c7",
+            icon: cap.icon || "🎁",
+            bounces: 0
+          };
+
+          phase = "dropping";
+          phaseTime = 0;
+          APP.SFX.gacha();
+          APP.haptic("light");
+        }
+      }
+
+      // 2. Падение и реалистичный отскок капсулы в лотке
+      if (phase === "dropping" && dropBall) {
+        dropBall.vy += 1050 * dt;
+        dropBall.y += dropBall.vy * dt;
+        dropBall.rot += dropBall.vr * dt;
+
+        // Шторка лотка отклоняется при проходе капсулы
+        if (dropBall.y > chuteY - 6 && dropBall.y < chuteY + 34 && dropBall.vy > 0) {
+          flapVel += (0.85 - flapAngle) * 28 * dt;
+        }
+
+        if (dropBall.y >= chuteFloorY) {
+          dropBall.y = chuteFloorY;
+          if (Math.abs(dropBall.vy) > 95 && dropBall.bounces < 2) {
+            dropBall.vy = -dropBall.vy * 0.42;
+            dropBall.vr *= 0.5;
+            dropBall.bounces++;
+            APP.SFX.click();
+          } else {
+            dropBall.vy = 0;
+            dropBall.vr = 0;
+            phase = "opening";
+            phaseTime = 0;
+          }
+        }
+      }
+
+      // 3. Плавное раскрытие капсулы на две половинки
+      if (phase === "opening" && dropBall) {
+        // Мягко выравниваем и слегка приподнимаем капсулу к центру лотка
+        dropBall.y += (chuteY + chuteH / 2 + 2 - dropBall.y) * Math.min(1, dt * 8);
+        dropBall.rot *= Math.max(0, 1 - dt * 10);
+
+        if (phaseTime >= 0.24 && !cardShownForTurn) {
+          cardShownForTurn = true;
+          APP.SFX.pop();
+          APP.haptic("success");
+          spawnSparkles(dropBall.x, dropBall.y, 18);
+          if (capsules[opened]) appendLootCard(capsules[opened]);
+        }
+
+        if (phaseTime >= 0.92) {
+          opened++;
+          dropBall = null;
+          phase = "idle";
+          phaseTime = 0;
+          updateButtons();
+        }
+      }
+
+      // Пружина шторки лотка
+      flapVel += (0 - flapAngle) * 42 * dt;
+      flapVel *= Math.pow(0.06, dt);
+      flapAngle += flapVel * dt;
+
+      // Физика всех шаров внутри купола (всегда активна - никаких телепортаций)
+      const activeBalls = balls.filter(b => b.inGlobe);
+      activeBalls.forEach(b => {
+        b.vy += 680 * dt;
+        b.vx *= Math.pow(0.45, dt);
+        b.vy *= Math.pow(0.65, dt);
+        b.vr *= Math.pow(0.25, dt);
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.rot += b.vr * dt;
+      });
+
+      // Итеративное разрешение столкновений (устойчивая стопка без дрожания)
+      for (let iter = 0; iter < 3; iter++) {
+        for (let i = 0; i < activeBalls.length; i++) {
+          const b1 = activeBalls[i];
+
+          // Стенка стеклянного купола
+          const dx = b1.x - gx;
+          const dy = b1.y - gy;
+          const dist = Math.hypot(dx, dy) || 0.001;
+          const maxR = gr - b1.r - 3;
+          if (dist > maxR) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            b1.x = gx + nx * maxR;
+            b1.y = gy + ny * maxR;
+            const vn = b1.vx * nx + b1.vy * ny;
+            if (vn > 0) {
+              b1.vx -= (1.42) * vn * nx;
+              b1.vy -= (1.42) * vn * ny;
+              b1.vr += (b1.vx * ny - b1.vy * nx) * 0.015;
+            }
+          }
+
+          // Плоское донышко купола (у горлышка)
+          const floorY = gy + gr - 10;
+          if (b1.y + b1.r > floorY) {
+            b1.y = floorY - b1.r;
+            if (b1.vy > 0) b1.vy = -b1.vy * 0.35;
+            b1.vx *= 0.92;
+          }
+
+          // Столкновение шаров между собой
+          for (let j = i + 1; j < activeBalls.length; j++) {
+            const b2 = activeBalls[j];
+            const cdx = b2.x - b1.x;
+            const cdy = b2.y - b1.y;
+            const cdist = Math.hypot(cdx, cdy) || 0.001;
+            const minDist = b1.r + b2.r + 0.5;
+            if (cdist < minDist) {
+              const nx = cdx / cdist;
+              const ny = cdy / cdist;
+              const overlap = (minDist - cdist) * 0.5;
+              b1.x -= nx * overlap;
+              b1.y -= ny * overlap;
+              b2.x += nx * overlap;
+              b2.y += ny * overlap;
+
+              const rvx = b2.vx - b1.vx;
+              const rvy = b2.vy - b1.vy;
+              const vn = rvx * nx + rvy * ny;
+              if (vn < 0) {
+                const imp = -1.32 * vn * 0.5;
+                b1.vx -= imp * nx;
+                b1.vy -= imp * ny;
+                b2.vx += imp * nx;
+                b2.vy += imp * ny;
+              }
+            }
+          }
+        }
+      }
+
+      // Искры раскрытия
+      for (let i = sparkles.length - 1; i >= 0; i--) {
+        const s = sparkles[i];
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.vy += 240 * dt;
+        s.life -= dt * 1.45;
+        if (s.life <= 0) sparkles.splice(i, 1);
+      }
+    }
+
+    function drawScene() {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, W, H);
+
+      // Мягкое фоновое свечение за автоматом
+      const bgGlow = ctx.createRadialGradient(gx, 130, 12, gx, 135, 145);
+      bgGlow.addColorStop(0, "rgba(251, 191, 36, 0.16)");
+      bgGlow.addColorStop(1, "rgba(251, 191, 36, 0)");
+      ctx.fillStyle = bgGlow;
+      ctx.fillRect(0, 0, W, H);
+
+      // 1. Стеклянный купол (задник)
+      const globeBg = ctx.createRadialGradient(gx - 22, gy - 26, 8, gx, gy, gr);
+      globeBg.addColorStop(0, "rgba(255, 255, 255, 0.16)");
+      globeBg.addColorStop(0.65, "rgba(30, 22, 46, 0.72)");
+      globeBg.addColorStop(1, "rgba(12, 8, 22, 0.92)");
+      ctx.fillStyle = globeBg;
+      ctx.beginPath();
+      ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. Капсулы внутри купола (с клиппингом по стеклу)
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(gx, gy, gr - 2, 0, Math.PI * 2);
+      ctx.clip();
+      balls.forEach(b => {
+        if (b.inGlobe) drawCapsule(b.x, b.y, b.r, b.rot, b.topCol, b.botCol, 1, 0);
+      });
+      ctx.restore();
+
+      // 3. Обод и стеклянный блик купола
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.65)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
+      ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(gx, gy, gr - 11, Math.PI * 1.12, Math.PI * 1.38);
+      ctx.stroke();
+
+      // Верхняя крышечка автомата
+      const capGrad = ctx.createLinearGradient(gx - 42, 10, gx + 42, 26);
+      capGrad.addColorStop(0, "#f59e0b");
+      capGrad.addColorStop(0.5, "#fde68a");
+      capGrad.addColorStop(1, "#b45309");
+      ctx.fillStyle = capGrad;
+      rr(gx - 38, 12, 76, 15, 8);
+      ctx.fill();
+
+      // 4. Корпус автомата (нижняя база)
+      const bodyGrad = ctx.createLinearGradient(60, 160, 60, 278);
+      bodyGrad.addColorStop(0, "#35264c");
+      bodyGrad.addColorStop(1, "#181026");
+      ctx.fillStyle = bodyGrad;
+      rr(60, 162, 200, 114, 22);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.65)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Золотой воротничок между куполом и базой
+      ctx.fillStyle = capGrad;
+      rr(96, 156, 128, 15, 7);
+      ctx.fill();
+
+      // 5. Механическая вращающаяся ручка (слева)
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Подложка ручки
+      ctx.fillStyle = "#0e0918";
+      ctx.beginPath();
+      ctx.arc(0, 0, 32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.5)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Поворот самой ручки
+      ctx.rotate(crankAngle);
+      const knobGrad = ctx.createRadialGradient(-6, -6, 4, 0, 0, 26);
+      knobGrad.addColorStop(0, "#fde68a");
+      knobGrad.addColorStop(0.6, "#f59e0b");
+      knobGrad.addColorStop(1, "#92400e");
+      ctx.fillStyle = knobGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 25, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Поперечина-рычаг
+      ctx.fillStyle = "#fffbeb";
+      rr(-26, -6.5, 52, 13, 6.5);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(120, 53, 15, 0.65)";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Точка-ориентир, чтобы чётко видеть вращение
+      ctx.fillStyle = "#b45309";
+      ctx.beginPath();
+      ctx.arc(16, 0, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 6. Лоток выдачи (справа)
+      ctx.save();
+      rr(chuteX, chuteY, chuteW, chuteH, 14);
+      ctx.fillStyle = "#080510";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.clip();
+
+      if (!dropBall) {
+        ctx.fillStyle = "rgba(148, 163, 184, 0.48)";
+        ctx.font = "bold 10px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(opened >= capsules.length ? "ПУСТО ✓" : "ЛОТОК", chuteX + chuteW / 2, chuteY + 38);
+      } else if (phase === "dropping") {
+        drawCapsule(dropBall.x, dropBall.y, dropBall.r, dropBall.rot, dropBall.topCol, dropBall.botCol, 1, 0);
+      } else if (phase === "opening") {
+        const openT = Math.max(0, (phaseTime - 0.2) / 0.55);
+        const split = Math.min(26, openT * 26);
+        const capAlpha = Math.max(0, 1 - openT * 1.15);
+
+        // Золотое свечение при раскрытии
+        if (openT > 0) {
+          const glow = ctx.createRadialGradient(dropBall.x, dropBall.y, 2, dropBall.x, dropBall.y, 34);
+          glow.addColorStop(0, `rgba(253, 230, 138, ${Math.max(0, 0.8 - openT * 0.5)})`);
+          glow.addColorStop(1, "rgba(251, 191, 36, 0)");
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(dropBall.x, dropBall.y, 34, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Вылетающая иконка приза
+          ctx.save();
+          const iconScale = Math.min(1.15, 0.4 + openT * 1.1);
+          ctx.translate(dropBall.x, dropBall.y + 8);
+          ctx.scale(iconScale, iconScale);
+          ctx.font = "24px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(dropBall.icon, 0, 0);
+          ctx.restore();
+        }
+
+        if (capAlpha > 0.02) {
+          drawCapsule(dropBall.x, dropBall.y, dropBall.r, dropBall.rot, dropBall.topCol, dropBall.botCol, capAlpha, split);
+        }
+      }
+
+      // Верхняя подвижная шторка лотка
+      const flapH = Math.max(4, 22 * Math.cos(Math.min(1.3, flapAngle)));
+      ctx.fillStyle = "rgba(148, 163, 184, 0.16)";
+      ctx.fillRect(chuteX, chuteY, chuteW, flapH);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(chuteX, chuteY + flapH);
+      ctx.lineTo(chuteX + chuteW, chuteY + flapH);
+      ctx.stroke();
+
+      ctx.restore();
+
+      // 7. Золотые искры поверх лотка
+      sparkles.forEach(s => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, s.life);
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    let lastTs = 0;
+    function frame(ts) {
+      if (stopped) return;
+      const dt = lastTs ? Math.min(0.033, (ts - lastTs) / 1000) : 0.016;
+      lastTs = ts;
+      stepPhysics(dt);
+      drawScene();
+      APP.setActiveRaf(requestAnimationFrame(frame));
+    }
+
+    if (cv) cv.addEventListener("click", spinOnce);
     spinBtn.addEventListener("click", spinOnce);
     nextBtn.addEventListener("click", () => {
       APP.SFX.click();
@@ -1593,6 +2082,7 @@
     });
 
     updateButtons();
+    APP.setActiveRaf(requestAnimationFrame(frame));
   }
 
   /* =========================================================================
