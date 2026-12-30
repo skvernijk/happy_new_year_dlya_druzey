@@ -1465,3 +1465,14 @@ input[type="range"].cyber-range::-webkit-slider-thumb {
   white-space: pre-wrap;
 }
 #pngPreviewImg { width: 100%; border-radius: 14px; border: 1px solid var(--border); display: block; margin-bottom: 12px; }
+
+/* Голосовое поздравление в финале */
+.voice-box {
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  text-align: center;
+}
+.voice-title { font-weight: 700; margin-bottom: 10px; }
+.voice-box audio { display: block; width: 100%; }
