@@ -2851,6 +2851,40 @@
   /* =========================================================================
      20. ФИНАЛ (00:00:00), БОНУСЫ, 100% КОНЦОВКА И АРХИВ
   ========================================================================= */
+  /* Голосовое поздравление: один плеер на профиль, чтобы перерисовка финала не обрывала запись */
+  let voice = null;
+
+  function getVoicePlayer(key) {
+    if (voice && voice.dataset.key === key) return voice;
+    if (voice) voice.pause();
+    voice = document.createElement("audio");
+    voice.dataset.key = key;
+    voice.controls = true;
+    voice.preload = "metadata";
+    voice.src = `${key}.mp3?v=1`;
+    voice.addEventListener("error", () => APP.showToast("⚠️ Аудио не загрузилось"));
+    return voice;
+  }
+
+  function downloadGift(fileName) {
+    const url = new URL(fileName, window.location.href).href;
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg && tg.initData) {
+      if (tg.isVersionAtLeast && tg.isVersionAtLeast("8.0") && tg.downloadFile) {
+        tg.downloadFile({ url: url, file_name: fileName });
+      } else {
+        tg.openLink(url);
+      }
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
   function renderFinale() {
     const p = APP.getActiveProfile();
     const stages = APP.getStages(p);
@@ -2878,7 +2912,11 @@
         <h1 class="stage-title">${APP.escapeHtml(p.finaleTitle)}</h1>
 
         <div class="finale-body">
-          ${(p.finaleParagraphs || []).map(t => `<p>${APP.escapeHtml(t)}</p>`).join("")}
+          <div class="voice-box">
+            <div class="voice-title">🎧 Поздравление для тебя</div>
+            <div id="voiceSlot"></div>
+          </div>
+          ${p.giftFile ? `<button type="button" class="btn btn-ghost" id="giftBtn">🖨️ Скачать файл для 3D-печати</button>` : ""}
           ${APP.STATE.dialogueEcho ? `<div class="dialogue-echo">${formatRichText(APP.STATE.dialogueEcho)}</div>` : ""}
           ${p.authorSignature ? `<div class="author-sign">- ${APP.escapeHtml(p.authorSignature)}</div>` : ""}
         </div>
@@ -2928,6 +2966,18 @@
         </button>
       </div>
     `;
+
+    document.getElementById("voiceSlot").appendChild(getVoicePlayer(p.key));
+    APP.registerStageCleanup(() => { if (voice) voice.pause(); });
+
+    const giftBtn = document.getElementById("giftBtn");
+    if (giftBtn) {
+      giftBtn.addEventListener("click", () => {
+        APP.SFX.click();
+        APP.haptic("medium");
+        downloadGift(p.giftFile);
+      });
+    }
 
     document.querySelectorAll("#perkList .perk-btn").forEach(b => {
       b.addEventListener("click", () => {
