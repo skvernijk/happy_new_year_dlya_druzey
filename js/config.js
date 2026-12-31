@@ -9,7 +9,7 @@ window.NY2027.CONFIG = {
 
   // Перед релизом 31 декабря поменяй на false - тогда в обычном браузере
   // посторонние увидят экран доступа, а внутри Telegram ты всё равно останешься админом.
-  DEV_BROWSER_PREVIEW: true,
+  DEV_BROWSER_PREVIEW: false,
 
   STORAGE_PREFIX: "ny2359_prog_v56_",
 
