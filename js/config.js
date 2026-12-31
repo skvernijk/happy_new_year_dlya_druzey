@@ -4,7 +4,7 @@ window.NY2027 = window.NY2027 || {};
 window.NY2027.PROFILES = window.NY2027.PROFILES || {};
 
 window.NY2027.CONFIG = {
-  APP_VERSION: "v5.6",
+  APP_VERSION: "v5.7",
   ADMIN_ID: "197939543",
 
   // Перед релизом 31 декабря поменяй на false - тогда в обычном браузере
@@ -42,7 +42,7 @@ window.NY2027.CONFIG = {
       id: "diag",
       icon: "🧪",
       title: "Любопытный кликер",
-      hint: "Нажми 3 раза на версию «23:59:59 · v5.6» в самом низу."
+      hint: "Нажми 3 раза на версию «23:59:59 · v5.7» в самом низу."
     },
     {
       id: "fireworks",
