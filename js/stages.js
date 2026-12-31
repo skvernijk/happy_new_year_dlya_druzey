@@ -2928,7 +2928,7 @@
           </div>
         ` : `
           <div style="padding:10px 12px;border-radius:14px;border:1px dashed var(--border);font-size:12px;color:var(--muted);margin-bottom:14px;">
-            🥚 Собрано пасхалок: <strong style="color:#fff;">${APP.STATE.foundEggs.length}/6</strong>. Собери все 6, чтобы открыть секретную Golden-концовку и золотую открытку!
+            🥚 Собрано пасхалок: <strong style="color:#fff;">${APP.STATE.foundEggs.length}/6</strong>
           </div>
         `}
 
@@ -2941,9 +2941,6 @@
           `).join("")}
         </div>
 
-        <button type="button" class="btn btn-gold" id="makePngBtn">
-          🖼️ ${isGolden ? "Собрать Золотую открытку (PNG)" : "Собрать открытку 2027 (PNG)"}
-        </button>
 
         <p style="margin:12px 0 0;font-size:11.5px;color:var(--muted);">
           ✨ Нажимай на тёмный фон вокруг карточки, чтобы запускать салюты!
@@ -2995,12 +2992,6 @@
         const v = b.dataset.arch;
         APP.goStage(v === "intro" ? "intro" : Number(v));
       });
-    });
-
-    document.getElementById("makePngBtn").addEventListener("click", () => {
-      APP.SFX.sonar();
-      APP.haptic("medium");
-      APP.generatePngCard();
     });
 
     document.getElementById("replaySelfBtn").addEventListener("click", () => {
