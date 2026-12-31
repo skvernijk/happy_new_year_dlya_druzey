@@ -2775,7 +2775,6 @@
             <div class="reactor-pct" id="reactorPct">${APP.escapeHtml(idleText)}</div>
             <div class="reactor-lbl">${APP.escapeHtml(cfg.btnLabel || "УДЕРЖИВАЙ")}</div>
           </button>
-          <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">${APP.escapeHtml(cfg.holdHint || "УДЕРЖИВАЙ 2.2 СЕКУНДЫ")}</div>
         </div>
       </section>
     `;
@@ -2940,11 +2939,6 @@
             </button>
           `).join("")}
         </div>
-
-
-        <p style="margin:12px 0 0;font-size:11.5px;color:var(--muted);">
-          ✨ Нажимай на тёмный фон вокруг карточки, чтобы запускать салюты!
-        </p>
 
         <div class="archive-bar">
           <div style="font-family:var(--font-mono);font-size:10.5px;color:var(--muted);text-align:left;">АРХИВ ЭТАПОВ (ДОСОБРАТЬ ПАСХАЛКИ):</div>
