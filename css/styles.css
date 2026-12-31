@@ -1464,7 +1464,6 @@ input[type="range"].cyber-range::-webkit-slider-thumb {
   overflow-x: auto;
   white-space: pre-wrap;
 }
-#pngPreviewImg { width: 100%; border-radius: 14px; border: 1px solid var(--border); display: block; margin-bottom: 12px; }
 
 /* Голосовое поздравление в финале */
 .voice-box {
